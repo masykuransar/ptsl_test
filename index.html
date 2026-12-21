@@ -204,6 +204,7 @@
             <label class="flex items-center gap-1 px-2 py-1 rounded border bg-slate-50 cursor-pointer text-[10px] font-semibold"><input id="p_chk_peta" type="checkbox" class="accent-emerald-600" /> Peta KKP</label>
             <label class="flex items-center gap-1 px-2 py-1 rounded border bg-slate-50 cursor-pointer text-[10px] font-semibold"><input id="p_chk_sus" type="checkbox" class="accent-emerald-600" /> SU Spasial</label>
             <label class="flex items-center gap-1 px-2 py-1 rounded border bg-slate-50 cursor-pointer text-[10px] font-semibold"><input id="p_chk_sut" type="checkbox" class="accent-emerald-600" /> SU Tekstual</label>
+            <label class="flex items-center gap-1 px-2 py-1 rounded border bg-slate-50 cursor-pointer text-[10px] font-semibold"><input id="p_chk_bt" type="checkbox" class="accent-emerald-600" /> Validasi BT</label>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -228,7 +229,8 @@
           </div>
           <div class="flex flex-col gap-1">
             <label class="flex items-center gap-1.5 px-2 py-1 rounded border border-amber-200 bg-amber-50/70 cursor-pointer text-[10px] font-semibold text-amber-900"><input id="p_is_fasos" type="checkbox" class="accent-amber-600" /> Bidang Fasos/Fasum/Unsur Geografis (Wajib NIB)</label>
-            <label class="flex items-center gap-1.5 px-2 py-1 rounded border border-purple-200 bg-purple-50/70 cursor-pointer text-[10px] font-semibold text-purple-900"><input id="p_is_residu" type="checkbox" class="accent-purple-600" /> Tandai Residu K4.2 Tidak Dapat Dipetakan (Lamp. 5)</label>
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded border border-purple-200 bg-purple-50/70 cursor-pointer text-[10px] font-semibold text-purple-900"><input id="p_is_residu" type="checkbox" class="accent-purple-600" /> Tandai Residu K4.2 Tidak Dapat Dipetakan (Lamp. 11 Juknis 2023)</label>
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded border border-orange-200 bg-orange-50/70 cursor-pointer text-[10px] font-semibold text-orange-900"><input id="p_tanpa_anggaran_shat" type="checkbox" class="accent-orange-600" /> Tanpa Anggaran SHAT Tahun Berjalan (Auto K3.3)</label>
           </div>
           <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
             <div class="flex items-center justify-between">
@@ -242,7 +244,7 @@
           </div>
           <label class="flex items-center gap-2 p-2 rounded-lg bg-emerald-50 border border-emerald-200 cursor-pointer">
             <input id="p_ba_batas" type="checkbox" class="accent-emerald-600 w-4 h-4" />
-            <span class="text-[11px] text-emerald-900">BA Persetujuan Batas (Putih/Merah → Hijau tanpa PBT ulang)</span>
+            <span class="text-[11px] text-emerald-900">BA Persetujuan Penunjuk Batas (Putih → Hijau tanpa PBT ulang; Lamp. 9 Juknis 2023)</span>
           </label>
           <button id="btnSaveParcel" class="w-full navy-bg text-white font-bold py-2.5 rounded-lg hover:opacity-90 flex items-center justify-center gap-1.5">
             <i data-lucide="save" class="w-4 h-4 gold-text"></i> Simpan Poligon & Auto-Klaster
@@ -294,7 +296,7 @@
                 <option value="BUMN_BUMD_BHMN">BUMN / BUMD / BHMN (Auto K3.2)</option>
                 <option value="BADAN_HUKUM_SWASTA">Badan Hukum Swasta (Auto K3.2)</option>
                 <option value="TIDAK_DIKETAHUI">Subjek Tidak Diketahui (Auto K3.2)</option>
-                <option value="MENOLAK_PTSL">Menolak Ikut PTSL (Auto K3.2)</option>
+                <option value="MENOLAK_PTSL">Menolak Ikut PTSL (Auto K3.4)</option>
               </select>
             </div>
             <div><label class="font-semibold block mb-1">No. HP / WhatsApp</label><input id="f_hp" class="w-full border rounded-lg px-3 py-2" placeholder="08xxxxxxxxxx" /></div>
@@ -330,7 +332,7 @@
                 <option value="BELUM_VERIFIKASI">Belum Verifikasi</option>
                 <option value="NIHIL">Nihil (Terverifikasi)</option>
                 <option value="NIHIL_BELUM_VERIFIKASI">Nihil Belum Verifikasi (Perlu SP Kurang Bayar)</option>
-                <option value="TERHUTANG">Terhutang (Auto K3.1)</option>
+                <option value="TERHUTANG">Terhutang (K1 dgn Catatan jika Bersedia SP)</option>
                 <option value="LUNAS">Lunas</option>
                 <option value="BEBAS_PAJAK">Bebas Pajak</option>
               </select>
@@ -352,12 +354,17 @@
               <label class="font-semibold block mb-1">Status Objek Khusus (Cek K3)</label>
               <select id="f_objek_khusus" class="w-full border rounded-lg px-3 py-2 bg-white">
                 <option value="NORMAL">Normal / Clean</option>
+                <option value="PIPPIB">Areal PIPPIB (Auto K3.1)</option>
                 <option value="P3MB">Tanah P3MB (Auto K3.2)</option>
                 <option value="PRK5">Tanah Prk 5 (Auto K3.2)</option>
+                <option value="ABMAT">ABMAT / Eks Milik Asing (Auto K3.2)</option>
                 <option value="RUMAH_GOL_III">Rumah Gol. III Belum Lunas (Auto K3.2)</option>
                 <option value="TANAH_ULAYAT">Tanah Ulayat (Auto K3.2)</option>
-                <option value="ABSENTE">Tanah Absente (Auto K3.2)</option>
-                <option value="KELEBIHAN_MAKSIMUM">Kelebihan Maksimum (Auto K3.2)</option>
+                <option value="NASIONALISASI">Objek Nasionalisasi (Auto K3.2)</option>
+                <option value="TANAH_KOTAPRAJA">Tanah Kotapraja (Auto K3.2)</option>
+                <option value="KONSOLIDASI_TANAH">Konsolidasi Tanah Tidak Dapat Terbit (Auto K3.2)</option>
+                <option value="ABSENTE">Tanah Absentee (Dapat K1 — Wajib Pengalihan)</option>
+                <option value="KELEBIHAN_MAKSIMUM">Kelebihan Maksimum (Dapat K1 — Wajib Pengalihan)</option>
                 <option value="KAWASAN_HUTAN">Kawasan Hutan (Auto K3.2)</option>
                 <option value="ASET_PEMERINTAH">Aset Pemerintah/BUMN (Auto K3.2)</option>
               </select>
@@ -608,7 +615,7 @@
                   <option value="BA_SUPLESI">BA Pengukuran Suplesi & Pengikatan Titik Tetap (TDT / CORS)</option>
                   <option value="PBT_KLARIFIKASI">PBT Klarifikasi / Gambar Ukur Kartiran (3–7 Hari Kalender)</option>
                   <option value="BA_PENATAAN">BA Penataan & Perbaikan Data Fisik (Tanpa Toleransi 5%)</option>
-                  <option value="BA_BATAS_L7">BA Persetujuan Penunjuk Batas Pasca Kartir (Lampiran 7)</option>
+                  <option value="BA_BATAS_L7">BA Persetujuan Penunjuk Batas Pasca Kartir (Lampiran 9 Juknis 2023)</option>
                 </optgroup>
                 <optgroup label="D. Pengumuman, Pengesahan & Sengketa">
                   <option value="DI201B">DI 201B — Pengumuman Data Fisik & Yuridis (+14 Hari Kalender)</option>
@@ -620,7 +627,7 @@
                 <optgroup label="E. Perpajakan, QC 7 Daftar & Serah Terima">
                   <option value="NOMINATIF_BPHTB">Daftar Nominatif Peserta PTSL & Pemadanan NIB–NOP ke Bapenda (SEB #25)</option>
                   <option value="BA_QC_REKAP">BA Kendali Mutu (QC) & 7 Daftar Bidang Tanah Terpisah</option>
-                  <option value="LAMPIRAN5">Lampiran 5 KAK 2026 — Daftar Overlap & Residu KW 4–6 / K4.2</option>
+                  <option value="LAMPIRAN5">Lampiran 11 & 12 Juknis 2023 — Residu K4.2 & Daftar Overlap</option>
                   <option value="BA_SERAH_FISIK">BA Serah Terima Produk & Pendokumentasian PTSL (Ps. 36–37)</option>
                   <option value="SK_MASDASIK">Daftar & Surat Tugas Tim MASDASIK (Min. 10 Orang)</option>
                 </optgroup>

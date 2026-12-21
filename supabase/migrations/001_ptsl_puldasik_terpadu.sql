@@ -79,7 +79,11 @@ create table if not exists public.puldadis_submissions (
   status_awal_tanah varchar(30) not null default 'BELUM_TERDAFTAR'
     check (status_awal_tanah in ('BELUM_TERDAFTAR', 'SUDAH_SERTIPIKAT')),
   status_objek_khusus varchar(30) not null default 'NORMAL'
-    check (status_objek_khusus in ('NORMAL', 'P3MB', 'PRK5', 'RUMAH_GOL_III', 'TANAH_ULAYAT', 'ABSENTE', 'KELEBIHAN_MAKSIMUM', 'KAWASAN_HUTAN', 'ASET_PEMERINTAH')),
+    check (status_objek_khusus in (
+      'NORMAL', 'PIPPIB', 'P3MB', 'PRK5', 'ABMAT', 'RUMAH_GOL_III',
+      'TANAH_ULAYAT', 'NASIONALISASI', 'TANAH_KOTAPRAJA', 'KONSOLIDASI_TANAH',
+      'ABSENTE', 'KELEBIHAN_MAKSIMUM', 'KAWASAN_HUTAN', 'ASET_PEMERINTAH'
+    )),
   nomor_hak_lama varchar(50),
   alas_hak_jenis varchar(100) not null,
   alas_hak_nomor varchar(80),
@@ -119,8 +123,8 @@ create table if not exists public.puldasik_parcels (
   tahap_workflow varchar(30) not null default 'PULDADIS_PULDASIK'
     check (tahap_workflow in (
       'PERENCANAAN','PENETAPAN_LOKASI','PERSIAPAN','PEMBENTUKAN_PANITIA','PENYULUHAN',
-      'PULDADIS_PULDASIK','KLARIFIKASI_KARTIR','PENELITIAN_YURIDIS','PENGUMUMAN_DI201B',
-      'PENETAPAN_HAK','PEMBUKUAN_HAK','PENERBITAN_SHAT','PELAPORAN'
+      'PULDADIS_PULDASIK','PENELITIAN_YURIDIS','PENGUMUMAN_DI201B',
+      'PENETAPAN_HAK','PEMBUKUAN_HAK','PENERBITAN_SHAT','PENDOKUMENTASIAN','PELAPORAN'
     )),
   luas_ukur_m2 numeric(12,2) not null default 0 check (luas_ukur_m2 >= 0),
   keliling_m numeric(12,2) not null default 0 check (keliling_m >= 0),
@@ -140,10 +144,12 @@ create table if not exists public.puldasik_parcels (
     check (kw_status in ('KW1', 'KW2', 'KW3', 'KW4', 'KW5', 'KW6', 'BARU')),
   klaster_ptsl varchar(10) not null default 'NONE'
     check (klaster_ptsl in ('K1', 'K2', 'K3.1', 'K3.2', 'K3.3', 'K3.4', 'K4', 'K4.2', 'NONE')),
-  -- Validasi KKP untuk upgrade KW 2-6 -> KW 1
+  -- Validasi KKP untuk upgrade KW 2-6 -> KW 1 (termasuk Validasi BT - Juknis 3/2023 hal. 2 & 73)
   peta_pendaftaran_valid boolean not null default false,
   su_spasial_di_kkp boolean not null default false,
   su_tekstual_di_kkp boolean not null default false,
+  bt_valid_di_kkp boolean not null default false,
+  tanpa_anggaran_shat boolean not null default false,
   dse_siap boolean not null default false,
   -- Penataan Tanpa Toleransi Luas 5% (KAK 2026)
   ba_penataan_fisik_nomor varchar(80),
@@ -205,8 +211,9 @@ declare
 begin
   new.updated_at := now();
 
-  -- 1. PUTIH/MERAH -> HIJAU via BA Persetujuan Penunjuk Batas tanpa terbit PBT ulang
-  if new.ba_persetujuan_batas_uploaded = true and new.boundary_symbol_color in ('PUTIH', 'MERAH') then
+  -- 1. PUTIH -> HIJAU via BA Persetujuan Penunjuk Batas (Lamp. 9 Juknis 2023) tanpa PBT ulang;
+  --    MERAH (sengketa/K2) wajib melalui mediasi DI 200 / putusan inkracht.
+  if new.ba_persetujuan_batas_uploaded = true and new.boundary_symbol_color = 'PUTIH' then
     new.boundary_symbol_color := 'HIJAU';
   end if;
 
@@ -217,11 +224,12 @@ begin
     new.catatan_penataan_kkp := 'Penataan dilaksanakan pada Pengumpulan Data Fisik PTSL Tahun ' || extract(year from now())::int;
   end if;
 
-  -- 3. Auto-upgrade KW 2-6 -> KW 1 bila Peta + SU Spasial + SU Tekstual lengkap
+  -- 3. Auto-upgrade KW 2-6 -> KW 1 bila Peta + SU Spasial + SU Tekstual + Validasi BT lengkap
   if new.kw_status in ('KW2','KW3','KW4','KW5','KW6')
      and new.peta_pendaftaran_valid = true
      and new.su_spasial_di_kkp = true
-     and new.su_tekstual_di_kkp = true then
+     and new.su_tekstual_di_kkp = true
+     and new.bt_valid_di_kkp = true then
     new.kw_status := 'KW1';
     new.is_residu_lampiran5 := false;
   end if;
@@ -251,23 +259,27 @@ begin
         new.boundary_symbol_color := 'UNGU';
       elsif new.is_overlap or new.boundary_symbol_color = 'MERAH' or v_pd.pernyataan_tidak_sengketa = false then
         new.klaster_ptsl := 'K2';
+      elsif v_pd.jenis_subjek = 'MENOLAK_PTSL' then
+        new.klaster_ptsl := 'K3.4';
+      elsif new.tanpa_anggaran_shat = true then
+        new.klaster_ptsl := 'K3.3';
       elsif v_pd.jenis_subjek <> 'WNI'
-            or v_pd.status_objek_khusus <> 'NORMAL'
+            or v_pd.status_objek_khusus in ('P3MB','PRK5','ABMAT','RUMAH_GOL_III','TANAH_ULAYAT','NASIONALISASI','TANAH_KOTAPRAJA','KONSOLIDASI_TANAH','KAWASAN_HUTAN','ASET_PEMERINTAH')
             or v_pd.pernyataan_bukan_aset_pemerintah = false
             or v_pd.status_puldadis = 'DRAFT' then
         new.klaster_ptsl := 'K3.2';
-      elsif v_pd.status_bphtb = 'TERHUTANG' or v_pd.bersedia_ttd_bphtb_terhutang = false then
+      elsif v_pd.status_objek_khusus = 'PIPPIB' or v_pd.bersedia_ttd_bphtb_terhutang = false then
         new.klaster_ptsl := 'K3.1';
       elsif new.boundary_symbol_color = 'PUTIH' then
-        new.klaster_ptsl := 'K3.3';
+        new.klaster_ptsl := 'NONE';
       else
         new.klaster_ptsl := 'K1';
       end if;
     end if;
   end if;
 
-  -- 6. Guard DSE/Sertipikat-el: hanya boleh siap bila K1 & DI 202 sudah disahkan
-  if new.klaster_ptsl <> 'K1' or new.di202_disahkan = false then
+  -- 6. Guard DSE/Sertipikat-el: hanya boleh siap bila K1, bukan Putih & DI 202 sudah disahkan
+  if new.klaster_ptsl <> 'K1' or new.di202_disahkan = false or new.boundary_symbol_color = 'PUTIH' then
     new.dse_siap := false;
   end if;
 

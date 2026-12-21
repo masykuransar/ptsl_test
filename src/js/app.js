@@ -1,6 +1,6 @@
 import { loadSchemaConfig, SYMBOL_HEX, KW_HEX, CLUSTER_HEX } from './config.js';
 import { areaM2, perimM, destPoint, snapVertex, isOverlapCheck, wgs84ToTm3 } from './geo-engine.js';
-import { ROLE_PERMISSIONS, applyRegulatoryRules, compute7DaftarPuldasik, addDaysISO, diffDaysISO } from './rules-engine.js';
+import { ROLE_PERMISSIONS, applyRegulatoryRules, compute7DaftarPuldasik, isAreaUnusual, addDaysISO, diffDaysISO } from './rules-engine.js';
 import { loadLocalState, saveLocalState, getSupabaseConfig, saveSupabaseConfig, syncStateToSupabase } from './storage.js';
 import { DOC_NOTES, COLLECTIVE_TEMPLATES, buildDocHtml, fmtDateIndo } from './doc-templates.js';
 
@@ -349,12 +349,17 @@ $('btnRunQcAudit').onclick = () => {
   renderSavedParcels();
   const d7 = compute7DaftarPuldasik(state.parcels, state.puldadis);
   const noPhoto = state.parcels.filter(x => !x.photo_geotag_url).length;
+  const unusualAreas = state.parcels.filter(x => {
+    const pd = state.puldadis.find(d => d.id === x.puldadis_id);
+    return pd?.status_awal_tanah !== 'SUDAH_SERTIPIKAT' && isAreaUnusual(x.luas_ukur_m2, pd?.desa_kelurahan || state.village.nama_desa).unusual;
+  }).length;
   const slaOk = (state.village.gsd_m || 0.08) <= 0.12 && (state.village.ce90_m || 0.25) <= 0.40 && (state.village.dtm_v_m || 1.2) < 2.0;
   $('qcAuditResult').innerHTML = `
     <div class="space-y-0.5">
       <div>• SLA Peta Foto/DTM: <strong class="${slaOk ? 'text-emerald-700' : 'text-red-600'}">${slaOk ? 'MEMENUHI' : 'PERLU PERBAIKAN'}</strong></div>
       <div>• True Polygon Overlap: <strong class="${d7.D7.length === 0 ? 'text-emerald-700' : 'text-red-600'}">${d7.D7.length} bidang</strong> dari ${d7.D1.length}</div>
-      <div>• Hijau: <strong>${d7.D4.length}</strong> | Putih: <strong>${d7.D5.length}</strong> | KW 4–6: <strong>${d7.D3.length}</strong> | Belum Foto Patok: <strong>${noPhoto}</strong></div>
+      <div>• Hijau: <strong>${d7.D4.length}</strong> | Putih: <strong>${d7.D5.length}</strong> | KW 4–6: <strong>${d7.D3.length}</strong> | Foto Kurang: <strong>${noPhoto}</strong></div>
+      <div>• Luas Diluar Kewajaran (&gt;7.000m²/&gt;5ha): <strong class="${unusualAreas === 0 ? 'text-emerald-700' : 'text-amber-700'}">${unusualAreas} bidang</strong></div>
     </div>`;
   toast('Audit QC Topologi (True Polygon Intersection) selesai.');
 };
@@ -435,12 +440,14 @@ function loadLinkForm() {
   $('p_chk_peta').checked = !!ex?.peta_pendaftaran_valid;
   $('p_chk_sus').checked = !!ex?.su_spasial_di_kkp;
   $('p_chk_sut').checked = !!ex?.su_tekstual_di_kkp;
+  $('p_chk_bt').checked = !!ex?.bt_valid_di_kkp;
   $('p_ba_penataan').value = ex?.ba_penataan_fisik_nomor || '';
   $('p_metode_ukur').value = ex?.metode_ukur || 'FOTOGRAMETRIS';
   $('p_tdt_ref').value = ex?.tdt_ref || 'CORS-BTG01';
   $('p_perbaikan_alasan').value = ex?.perbaikan_alasan || 'NORMAL';
   $('p_is_fasos').checked = !!ex?.is_fasos;
   $('p_is_residu').checked = !!ex?.is_residu_lampiran5;
+  $('p_tanpa_anggaran_shat').checked = !!ex?.tanpa_anggaran_shat;
   $('p_ba_batas').checked = !!ex?.ba_persetujuan_batas_uploaded;
   updateDiff();
 }
@@ -450,11 +457,23 @@ function updateDiff() {
   const r = state.puldadis.find(x => x.id === $('p_link_puldadis').value);
   const u = parseFloat($('p_luas_ukur').value) || 0;
   const box = $('areaDiffBox');
+  const chk = r?.status_awal_tanah !== 'SUDAH_SERTIPIKAT' ? isAreaUnusual(u, r?.desa_kelurahan || state.village.nama_desa) : { unusual: false };
+  const msgs = [];
   if (r && r.luas_tertulis_m2 > 0 && u > 0) {
     const diff = (((u - r.luas_tertulis_m2) / r.luas_tertulis_m2) * 100).toFixed(1);
-    box.textContent = `Selisih luas: ${diff}% (tertulis ${r.luas_tertulis_m2} m²). Valid tanpa batas toleransi 5% (KAK 2026).`;
-    box.classList.remove('hidden');
-  } else box.classList.add('hidden');
+    msgs.push(`Selisih luas: ${diff}% (tertulis ${r.luas_tertulis_m2} m²). Valid tanpa batas toleransi 5% (KAK 2026).`);
+  }
+  if (chk.unusual) {
+    msgs.push(`⚠ Luas diluar kewajaran (> ${chk.limitM2.toLocaleString('id-ID')} m²) — wajib verifikasi lapangan Kasi SP (Juknis 3/2023 hal. 38 & 40).`);
+  }
+  if (msgs.length) {
+    box.textContent = msgs.join(' ');
+    box.className = chk.unusual
+      ? 'p-2 rounded-lg bg-amber-50 border border-amber-300 text-[11px] text-amber-900 font-semibold'
+      : 'p-2 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-800';
+  } else {
+    box.className = 'hidden p-2 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-800';
+  }
 }
 
 $('btnSaveParcel').onclick = () => {
@@ -479,6 +498,8 @@ $('btnSaveParcel').onclick = () => {
     peta_pendaftaran_valid: $('p_chk_peta').checked,
     su_spasial_di_kkp: $('p_chk_sus').checked,
     su_tekstual_di_kkp: $('p_chk_sut').checked,
+    bt_valid_di_kkp: $('p_chk_bt').checked,
+    tanpa_anggaran_shat: $('p_tanpa_anggaran_shat').checked,
     dse_siap: ex?.dse_siap || false,
     ba_penataan_fisik_nomor: $('p_ba_penataan').value.trim(),
     metode_ukur: $('p_metode_ukur').value,
@@ -758,7 +779,7 @@ window.quickKw1 = pid => {
   const p = state.parcels.find(x => x.id === pid);
   if (!p) return;
   const pd = state.puldadis.find(x => x.id === p.puldadis_id);
-  p.peta_pendaftaran_valid = p.su_spasial_di_kkp = p.su_tekstual_di_kkp = true;
+  p.peta_pendaftaran_valid = p.su_spasial_di_kkp = p.su_tekstual_di_kkp = p.bt_valid_di_kkp = true;
   p.ba_penataan_fisik_nomor = `BA-PENATAAN/${state.docConfig.tahun || 2026}`;
   Object.assign(p, applyRegulatoryRules(p, pd, state.objections, Number(state.docConfig.tahun) || 2026));
   save();
@@ -899,7 +920,10 @@ window.kartirResp = (pid, ok) => {
   if (!p) return;
   const pd = state.puldadis.find(x => x.id === p.puldadis_id);
   p.kartir_respon_warga = ok ? 'SETUJU' : 'TIDAK_SETUJU';
-  if (ok && p.boundary_symbol_color !== 'UNGU') {
+  if (ok && p.boundary_symbol_color === 'MERAH') {
+    return toast('Batas MERAH (sengketa/K2) wajib diselesaikan lewat mediasi DI 200 atau putusan pengadilan sebelum menjadi HIJAU.');
+  }
+  if (ok && p.boundary_symbol_color === 'PUTIH') {
     p.ba_persetujuan_batas_uploaded = true;
     p.boundary_symbol_color = 'HIJAU';
   }
@@ -928,7 +952,10 @@ window.sahDI202 = pid => {
   Object.assign(p, applyRegulatoryRules(p, pd, state.objections, Number(state.docConfig.tahun) || 2026));
   if (p.klaster_ptsl === 'K1' && !hasObj) {
     p.dse_siap = true;
-    p.di202_catatan = 'Memenuhi syarat Klaster 1 — siap Penetapan Hak & Sertipikat-el.';
+    const notes = ['Memenuhi syarat Klaster 1 — siap Penetapan Hak & Sertipikat-el.'];
+    if (pd?.status_bphtb === 'TERHUTANG') notes.push('Catat "Terutang BPHTB sesuai SP" pada BT & SHAT (Juknis 3/2023 hal. 51–52).');
+    if (['ABSENTE', 'KELEBIHAN_MAKSIMUM'].includes(pd?.status_objek_khusus)) notes.push('Wajib pemberitahuan pengalihan hak absentee/kelebihan maksimum (hal. 55).');
+    p.di202_catatan = notes.join(' ');
     toast('DI 202 disahkan (Klaster 1 — Siap Sertipikat-el).');
   } else {
     p.dse_siap = false;

@@ -74,6 +74,21 @@ export function diffDaysISO(startIso, endIso) {
   return Math.round((b - a) / 86400000);
 }
 
+const K32_OBJEK = [
+  'P3MB', 'PRK5', 'ABMAT', 'RUMAH_GOL_III', 'TANAH_ULAYAT',
+  'NASIONALISASI', 'TANAH_KOTAPRAJA', 'KONSOLIDASI_TANAH',
+  'KAWASAN_HUTAN', 'ASET_PEMERINTAH'
+];
+
+// Bab II.F.1.i.6 & II.F.1.l.1 Juknis 3/2023: >7.000 m² (Jawa-Bali & kelurahan) atau >5 ha (desa luar Jawa-Bali)
+export function isAreaUnusual(luasM2, desaName = '') {
+  const area = Number(luasM2) || 0;
+  if (area <= 0) return { unusual: false, limitM2: 7000 };
+  const isKel = /\b(kel\.?|kelurahan)\b/i.test(desaName || '');
+  const limitM2 = isKel ? 7000 : 50000;
+  return { unusual: area > limitM2, limitM2 };
+}
+
 export function computeAutoCluster(parcel, pd, objections = []) {
   const hasObj = objections.some(o => o.parcel_id === parcel.id && o.status !== 'SELESAI');
   if (!pd) return parcel.klaster_ptsl || 'NONE';
@@ -86,21 +101,29 @@ export function computeAutoCluster(parcel, pd, objections = []) {
   if (hasObj || parcel.is_overlap || parcel.boundary_symbol_color === 'MERAH' || !pd.pernyataan_tidak_sengketa) {
     return 'K2';
   }
-  // 3. Pasal 30 ayat (2) Permen 6/2018 -> Klaster 3.2 (subjek/objek tidak memenuhi syarat atau dokumen tidak lengkap)
-  const invalidSubjek = pd.jenis_subjek && pd.jenis_subjek !== 'WNI';
-  const invalidObjek = pd.status_objek_khusus && pd.status_objek_khusus !== 'NORMAL';
-  if (invalidSubjek || invalidObjek || !pd.pernyataan_bukan_aset_pemerintah || pd.status_puldadis === 'DRAFT') {
-    return 'K3.2';
+  // 3. Subjek menolak / tidak bersedia disertipikatkan -> Klaster 3.4 (Juknis 3/2023 hal. 48 & 111)
+  if (pd.jenis_subjek === 'MENOLAK_PTSL') {
+    return 'K3.4';
   }
-  // 4. BPHTB Terhutang / Menolak surat pernyataan BPHTB terhutang -> Klaster 3.1
-  if (pd.status_bphtb === 'TERHUTANG' || pd.bersedia_ttd_bphtb_terhutang === false) {
-    return 'K3.1';
-  }
-  // 5. Batas belum ditandatangani tetangga (PUTIH) -> Klaster 3.3 sementara
-  if (parcel.boundary_symbol_color === 'PUTIH') {
+  // 4. Tidak tersedia anggaran SHAT tahun berjalan -> Klaster 3.3 (Juknis 3/2023 hal. 48 & 110)
+  if (parcel.tanpa_anggaran_shat) {
     return 'K3.3';
   }
-  // 6. Memenuhi syarat fisik & yuridis -> Klaster 1
+  // 5. Subjek/objek K3.2 (ABSENTE & KELEBIHAN_MAKSIMUM dapat K1 per hal. 47 & 55)
+  const invalidSubjek = pd.jenis_subjek && pd.jenis_subjek !== 'WNI';
+  const isK32Objek = K32_OBJEK.includes(pd.status_objek_khusus);
+  if (invalidSubjek || isK32Objek || !pd.pernyataan_bukan_aset_pemerintah || pd.status_puldadis === 'DRAFT') {
+    return 'K3.2';
+  }
+  // 6. PIPPIB atau tidak bersedia buat SP terutang BPHTB/PPh -> Klaster 3.1 (hal. 48, 51-52, 107)
+  if (pd.status_objek_khusus === 'PIPPIB' || pd.bersedia_ttd_bphtb_terhutang === false) {
+    return 'K3.1';
+  }
+  // 7. Batas Putih (belum TTD penunjuk batas) belum berklaster K1 sampai Lamp. 9 mengubahnya ke Hijau
+  if (parcel.boundary_symbol_color === 'PUTIH') {
+    return 'NONE';
+  }
+  // 8. Memenuhi syarat fisik & yuridis -> Klaster 1 (termasuk BPHTB terhutang dgn SP & Absentee/Kelebihan Maks.)
   return 'K1';
 }
 
@@ -116,8 +139,9 @@ export function applyRegulatoryRules(parcel, pd, objections = [], year = 2026) {
     p.kw_status = 'BARU';
   }
 
-  // 2. Ubah PUTIH/MERAH -> HIJAU via BA Persetujuan Penunjuk Batas tanpa PBT ulang
-  if (p.ba_persetujuan_batas_uploaded && (p.boundary_symbol_color === 'PUTIH' || p.boundary_symbol_color === 'MERAH')) {
+  // 2. Ubah PUTIH -> HIJAU via BA Persetujuan Penunjuk Batas (Lamp. 9 Juknis 2023) tanpa PBT ulang;
+  //    MERAH (sengketa/K2) wajib melalui mediasi DI 200 / putusan inkracht.
+  if (p.ba_persetujuan_batas_uploaded && p.boundary_symbol_color === 'PUTIH') {
     p.boundary_symbol_color = 'HIJAU';
   }
 
@@ -126,24 +150,24 @@ export function applyRegulatoryRules(parcel, pd, objections = [], year = 2026) {
     p.catatan_penataan_kkp = `Penataan dilaksanakan pada Pengumpulan Data Fisik PTSL Tahun ${year}`;
   }
 
-  // 4. Upgrade KW 2-6 -> KW 1 bila Peta + SU Spasial + SU Tekstual lengkap
+  // 4. Upgrade KW 2-6 -> KW 1 bila Peta + SU Spasial + SU Tekstual + Validasi BT lengkap (hal. 2 & 73)
   if (['KW2', 'KW3', 'KW4', 'KW5', 'KW6'].includes(p.kw_status) &&
-      p.peta_pendaftaran_valid && p.su_spasial_di_kkp && p.su_tekstual_di_kkp) {
+      p.peta_pendaftaran_valid && p.su_spasial_di_kkp && p.su_tekstual_di_kkp && p.bt_valid_di_kkp === true) {
     p.kw_status = 'KW1';
     p.is_residu_lampiran5 = false;
   }
 
-  // 5. Auto-Klaster berdasarkan aturan Pasal 25 & 30 Permen 6/2018
+  // 5. Auto-Klaster berdasarkan Juknis 3/2023 & Permen 6/2018
   p.klaster_ptsl = computeAutoCluster(p, pd, objections);
 
-  // 6. Guard DSE / Sertipikat-el: HANYA boleh siap bila Klaster 1 & DI 202 sudah disahkan
-  if (p.klaster_ptsl !== 'K1' || !p.di202_disahkan) {
+  // 6. Guard DSE / Sertipikat-el: HANYA boleh siap bila Klaster 1, batas bukan Putih, & DI 202 disahkan
+  if (p.klaster_ptsl !== 'K1' || !p.di202_disahkan || p.boundary_symbol_color === 'PUTIH') {
     p.dse_siap = false;
   }
 
-  // 7. Auto-progress tahap_workflow yang konsisten
+  // 7. Auto-progress tahap_workflow yang konsisten (Gambar 1 Juknis 3/2023)
   if (!p.tahap_workflow) p.tahap_workflow = 'PULDADIS_PULDASIK';
-  if (p.di202_disahkan && ['PULDADIS_PULDASIK', 'KLARIFIKASI_KARTIR', 'PENELITIAN_YURIDIS', 'PENGUMUMAN_DI201B'].includes(p.tahap_workflow)) {
+  if (p.di202_disahkan && ['PULDADIS_PULDASIK', 'PENELITIAN_YURIDIS', 'PENGUMUMAN_DI201B'].includes(p.tahap_workflow)) {
     p.tahap_workflow = p.klaster_ptsl === 'K1' ? 'PENETAPAN_HAK' : 'PENGUMUMAN_DI201B';
   }
 
@@ -156,7 +180,7 @@ export function compute7DaftarPuldasik(parcels, puldadis) {
   return {
     D1: parcels,
     D2: parcels.filter(p => ['KW1', 'KW2', 'KW3'].includes(p.kw_status) || ['K2', 'K3.1', 'K3.2', 'K3.3', 'K3.4', 'NONE'].includes(p.klaster_ptsl)),
-    D3: parcels.filter(p => ['KW4', 'KW5', 'KW6'].includes(p.kw_status) || p.klaster_ptsl === 'K4'),
+    D3: parcels.filter(p => (['KW4', 'KW5', 'KW6'].includes(p.kw_status) || p.klaster_ptsl === 'K4') && p.klaster_ptsl !== 'K4.2' && !p.is_residu_lampiran5),
     D4: parcels.filter(p => (getPd(p.puldadis_id)?.status_awal_tanah !== 'SUDAH_SERTIPIKAT') && p.boundary_symbol_color === 'HIJAU'),
     D5: parcels.filter(p => (getPd(p.puldadis_id)?.status_awal_tanah !== 'SUDAH_SERTIPIKAT') && p.boundary_symbol_color === 'PUTIH'),
     D6: parcels.filter(p => p.klaster_ptsl === 'K4.2' || p.is_residu_lampiran5),

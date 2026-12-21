@@ -196,7 +196,7 @@
       "label": "Klaster 1",
       "can_issue_certificate": true,
       "color_hex": "#16A34A",
-      "criteria": "Data fisik & yuridis memenuhi syarat untuk diterbitkan Sertipikat-el."
+      "criteria": "Data fisik & yuridis memenuhi syarat SHAT (termasuk BPHTB/PPh terutang dgn Surat Pernyataan, serta tanah absentee/kelebihan maksimum dgn pemberitahuan pengalihan hak)."
     },
     {
       "code": "K2",
@@ -210,28 +210,28 @@
       "label": "Klaster 3.1",
       "can_issue_certificate": false,
       "color_hex": "#F97316",
-      "criteria": "Subjek belum melunasi/membuat pernyataan BPHTB/PPh atau kendala administrasi perpajakan/PIPPIB."
+      "criteria": "Subjek tidak bersedia membuat surat pernyataan terutang BPHTB/PPh dan/atau objek berada di areal PIPPIB (Surat Sekjen HR.01/634-100/IV/2020)."
     },
     {
       "code": "K3.2",
       "label": "Klaster 3.2",
       "can_issue_certificate": false,
       "color_hex": "#EA580C",
-      "criteria": "Subjek/objek tidak memenuhi syarat Pasal 30 ayat (2) (WNA, BUMN/BUMD/BHMN, Badan Hukum Swasta, P3MB, Prk 5, Rumah Gol III, Ulayat, Absente, Kelebihan Maksimum, dokumen tidak lengkap)."
+      "criteria": "Subjek/objek tidak dapat diterbitkan SHAT: WNA, BUMN/BUMD/BHMN, Badan Hukum Swasta, P3MB, Prk 5, ABMAT, Rumah Gol III belum lunas, Nasionalisasi, Tanah Kotapraja, Tanah Ulayat, Konsolidasi Tanah."
     },
     {
       "code": "K3.3",
       "label": "Klaster 3.3",
       "can_issue_certificate": false,
       "color_hex": "#FB923C",
-      "criteria": "Bidang belum bersertipikat yang tidak dapat diterbitkan SHAT karena keterbatasan target/tahap lanjutan."
+      "criteria": "Produk PTSL sampai tahap Pengumpulan Data Fisik (PBT) karena tidak tersedia anggaran SHAT di tahun anggaran berjalan."
     },
     {
       "code": "K3.4",
       "label": "Klaster 3.4",
       "can_issue_certificate": false,
       "color_hex": "#FDBA74",
-      "criteria": "Sub-klaster tambahan pendataan bidang belum bersertipikat."
+      "criteria": "Produk PTSL sampai Puldasik & Puldadis karena anggaran hanya sampai pemberkasan atau subjek menolak/tidak bersedia disertipikatkan."
     },
     {
       "code": "K4",
@@ -252,7 +252,7 @@
     {
       "order": 1,
       "code": "PERENCANAAN",
-      "label": "1. Perencanaan, Analisis Spasial & Mitigasi Risiko (Lamp. 1)",
+      "label": "1. Perencanaan, Peta Telaah & Mitigasi Risiko",
       "owner_role": "ADMIN_KANTAH"
     },
     {
@@ -276,58 +276,58 @@
     {
       "order": 5,
       "code": "PENYULUHAN",
-      "label": "5. Sosialisasi & Penyuluhan (10 Materi Wajib) + Pasang 3 Patok",
+      "label": "5. Penyuluhan (10 Materi Wajib), GEMAPATAS (3 Patok) & GEMADADIS",
       "owner_role": "MASDASIK"
     },
     {
       "order": 6,
       "code": "PULDADIS_PULDASIK",
-      "label": "6. Pengumpulan Data Fisik (Fotogrametris/Suplesi, IIPPBT, ≥60% Bangunan) & Yuridis",
-      "owner_role": "SATGAS_FISIK"
-    },
-    {
-      "order": 7,
-      "code": "KLARIFIKASI_KARTIR",
-      "label": "7. Pengumuman PBT Klarifikasi / Gambar Kartir A0 (3–7 Hari Kalender)",
+      "label": "6. Pengumpulan Data Fisik (termasuk PBT Klarifikasi 3–7 Hr KAK 2026) & Yuridis",
       "owner_role": "SATGAS_FISIK",
       "min_days": 3,
       "max_days": 7
     },
     {
-      "order": 8,
+      "order": 7,
       "code": "PENELITIAN_YURIDIS",
-      "label": "8. Penelitian Data Yuridis (DI 201), Auto-Klaster & Pemadanan NIB–NOP",
+      "label": "7. Penelitian Data Yuridis untuk Pembuktian Hak (DI 201) & Pemadanan NIB–NOP",
       "owner_role": "SATGAS_YURIDIS"
     },
     {
-      "order": 9,
+      "order": 8,
       "code": "PENGUMUMAN_DI201B",
-      "label": "9. Pengumuman DI 201B (14 Hari Kalender), DI 309 & Pengesahan DI 202",
+      "label": "8. Pengumuman DI 201B (14 Hr Kalender), DI 309 & Pengesahan DI 202",
       "owner_role": "SATGAS_YURIDIS",
       "duration_calendar_days": 14
     },
     {
-      "order": 10,
+      "order": 9,
       "code": "PENETAPAN_HAK",
-      "label": "10. Penegasan Konversi, Pengakuan Hak (≥20 Th) & Pemberian Hak + Nominatif BPHTB",
+      "label": "9. Penegasan Konversi, Pengakuan Hak (≥20 Th) & Pemberian Hak (DI 310)",
       "owner_role": "SATGAS_YURIDIS"
     },
     {
-      "order": 11,
+      "order": 10,
       "code": "PEMBUKUAN_HAK",
-      "label": "11. Pembukuan Hak (BT-el & Daftar Tanah DI 203)",
+      "label": "10. Pembukuan Hak (BT / BT-el & Daftar Tanah DI 203) + Validasi BT",
+      "owner_role": "ADMIN_KANTAH"
+    },
+    {
+      "order": 11,
+      "code": "PENERBITAN_SHAT",
+      "label": "11. Penerbitan Sertipikat / SHAT-el (TTE) untuk Klaster 1",
       "owner_role": "ADMIN_KANTAH"
     },
     {
       "order": 12,
-      "code": "PENERBITAN_SHAT",
-      "label": "12. Penerbitan Sertipikat-el (TTE) untuk Klaster 1",
+      "code": "PENDOKUMENTASIAN",
+      "label": "12. Pendokumentasian & Penyerahan Hasil Kegiatan (BAST ke Kakan)",
       "owner_role": "ADMIN_KANTAH"
     },
     {
       "order": 13,
       "code": "PELAPORAN",
-      "label": "13. Pendokumentasian, BAST ke Kakan, Peta Desa Lengkap & Pelaporan Berjenjang",
+      "label": "13. Pelaporan Berkala, Laporan Akhir & Desa/Kelurahan Lengkap",
       "owner_role": "ADMIN_KANTAH"
     }
   ],
@@ -383,8 +383,8 @@
       "r": "Pengumuman sistematik 14 hari kalender vs sporadik 30 hari kalender (Pasal 88 PP 18/2021); pembukuan BT-el dan penerbitan Sertipikat-el sah dengan TTE (Permen 3/2023)."
     },
     {
-      "t": "Juknis PTSL Terintegrasi 2025 & KAK Puldasik TA 2026",
-      "r": "Metode Fotogrametris & Suplesi, Grid Peta Kerja 36 Ha, SLA Peta Foto/DTM (GSD ≤0,12m, CE90 ≤0,40m, Vertikal <2m), Tapak Bangunan GeoAI/manual ≥60%, MASDASIK minimal 10 orang, 7 Daftar Bidang Tanah terpisah, 4 warna batas KKP (Ungu/Hijau/Putih/Merah), PBT Klarifikasi 3–7 hari kalender, penataan K4 tanpa batas toleransi luas 5%, serta ubah Putih/Merah ke Hijau via BA tanpa PBT ulang."
+      "t": "Juknis No. 3/Juknis-HK.02/III/2023 & KAK Puldasik TA 2026",
+      "r": "13 tahapan (Gambar 1), 7 Daftar Bidang Tanah terpisah, 4 warna batas KKP (Ungu/Hijau/Putih/Merah; Putih→Hijau via BA Lamp. 9), cek luas diluar kewajaran (>7.000 m² di Jawa–Bali & kelurahan luar Jawa–Bali; >5 ha di desa luar Jawa–Bali), validasi BT untuk KW1, serta parameter KAK 2026 (Grid 36 Ha, GSD ≤0,12m, CE90 ≤0,40m, DTM <2m, PBT Klarifikasi 3–7 hari, MASDASIK min. 10 org, tanpa toleransi luas 5%)."
     },
     {
       "t": "ND Dirjen SPPR 38/2025 (Penlok TA 2026)",

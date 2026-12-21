@@ -1,10 +1,10 @@
 // Generator 22 Formulir Resmi & Internal PTSL (Audited v5.0)
 // Mendukung Cetak PDF (F4/A4) dan Ekspor Microsoft Word (.doc) dengan Canvas PNG Sketch
-import { wgs84ToTm3, calcAzimuthAndDist, buildParcelSvgSketch, buildParcelPngSketch } from './geo-engine.js';
-import { addDaysISO, compute7DaftarPuldasik } from './rules-engine.js';
+import { wgs84ToTm3, calcAzimuthAndDist, buildParcelSvgSketch, buildParcelPngSketch, polygonsTrulyOverlap } from './geo-engine.js';
+import { addDaysISO, compute7DaftarPuldasik, isAreaUnusual } from './rules-engine.js';
 
 export const DOC_NOTES = {
-  LAMPIRAN1_RISIKO: 'Dasar Hukum: Lampiran 1 Juknis Puldasik PTSL Terintegrasi & ND Dirjen SPPR 38/2025 (Analisis Mitigasi Risiko, Prioritas belum Penlok 2017–2025, Overlay Spasial & Lokasi Cadangan).',
+  LAMPIRAN1_RISIKO: 'Dasar Hukum: ND Dirjen SPPR 38/2025 & Bab II.A Juknis 3/2023 (Telaah Mitigasi Risiko Penlok; berbeda dari Lampiran 1 Juknis 3/2023 yang berupa Daftar Screening BT & SU).',
   DI201: 'Dasar Hukum: Lampiran V Permen ATR/BPN 6/2018 & PMNA/KBPN 3/1997 (Kotak v/x, aturan coret, 2 Saksi, 3 Petugas Pengumpul Data, Surat Kuasa & Pasal 26 Penegasan Konversi/Pengakuan/Pemberian Hak).',
   SPPF: 'Dasar Hukum: Lampiran VI Permen ATR/BPN 6/2018 & Diktum KEEMPAT–KELIMA SKB 3 Menteri 2017 (Pernyataan Penguasaan Fisik bermeterai & 3 Patok Batas).',
   DI201A: 'Dasar Hukum: PMNA/KBPN 3/1997 & Permen ATR/BPN 16/2021 (Asas Contradictoire Delimitatie & Foto Geotagging Patok).',
@@ -13,8 +13,8 @@ export const DOC_NOTES = {
   SLA_PETA_FOTO: 'Dasar Hukum: KAK Puldasik TA 2026 (SLA Peta Foto & DTM: GSD ≤0,12m, CE90 ≤0,40m, Vertikal <2m, Grid 36 Ha, unggah ke Peta Dasar).',
   BA_SUPLESI: 'Dasar Hukum: Juknis Pengukuran & KAK Puldasik TA 2026 (Pengukuran Suplesi Terestris/GNSS-RTK & pengikatan TDT/CORS).',
   PBT_KLARIFIKASI: 'Dasar Hukum: KAK Puldasik TA 2026 (Peta Bidang Tanah Klarifikasi / Gambar Ukur Kartiran A0 diumumkan 3–7 hari kalender).',
-  BA_PENATAAN: 'Dasar Hukum: KAK Puldasik TA 2026 (Penataan bidang K4 tanpa batas toleransi luas 5% + catatan wajib di KKP).',
-  BA_BATAS_L7: 'Dasar Hukum: Lampiran 7 Juknis PTSL 2025 (Persetujuan penunjuk batas pasca Gambar Kartir: ubah Putih/Merah ke Hijau tanpa terbit PBT ulang).',
+  BA_PENATAAN: 'Dasar Hukum: Lampiran 7 Juknis No. 3/Juknis-HK.02/III/2023 & KAK Puldasik TA 2026 (Penataan bidang K4 tanpa batas toleransi luas 5% + catatan wajib di KKP).',
+  BA_BATAS_L7: 'Dasar Hukum: Lampiran 9 Juknis No. 3/Juknis-HK.02/III/2023 hal. 90 (Persetujuan penunjuk batas pasca Gambar Kartir: ubah Putih → Hijau tanpa terbit PBT ulang; ditandatangani Penunjuk Batas, Satgas Yuridis, & Satgas Fisik).',
   DI201B: 'Dasar Hukum: Pasal 24 Permen ATR/BPN 6/2018 & Pasal 88 PP 18/2021 (Pengumuman Data Fisik & Yuridis tepat 14 hari kalender).',
   DI201C: 'Dasar Hukum: Lampiran VII Permen ATR/BPN 6/2018 — Daftar Data Yuridis dan Data Fisik Bidang Tanah (Lampiran DI 201B).',
   DI202: 'Dasar Hukum: Pasal 24 ayat (4), (6), (7) & Pasal 26 Permen ATR/BPN 6/2018 (BA Pengesahan Pengumuman lengkap catatan bidang belum lengkap/berkeberatan & pemberitahuan gugatan Pengadilan).',
@@ -23,7 +23,7 @@ export const DOC_NOTES = {
   NOMINATIF_BPHTB: 'Dasar Hukum: SEB Integrasi BPHTB & Pemadanan NIB–NOP angka 20–25 (Penyampaian Daftar Nominatif Peserta PTSL ke Bapenda/BPKAD sebelum penyerahan sertipikat).',
   SP_BPHTB_KURANG: 'Dasar Hukum: SEB Integrasi BPHTB angka 10 huruf b (Surat Pernyataan Kesediaan Membayar Kekurangan Bayar BPHTB untuk BPHTB Nihil belum terverifikasi).',
   BA_QC_REKAP: 'Dasar Hukum: Juknis Puldasik Terintegrasi & KAK TA 2026 (Verifikasi Kendali Mutu QC & 7 Daftar Bidang Tanah Terpisah).',
-  LAMPIRAN5: 'Dasar Hukum: Lampiran 5 KAK Puldasik TA 2026 (Daftar Bidang Overlap & Residu KW 4–6 / K4.2 Tidak Dapat Dipetakan).',
+  LAMPIRAN5: 'Dasar Hukum: Lampiran 11 & 12 Juknis No. 3/Juknis-HK.02/III/2023 hal. 92–93 (Daftar Bidang K4 Tidak Dapat Dipetakan & Daftar Bidang Tumpang Tindih / Overlap).',
   BA_SERAH_FISIK: 'Dasar Hukum: Pasal 36–37 Permen ATR/BPN 6/2018 & Juknis PTSL 2025 (Berita Acara Serah Terima Produk Satgas Fisik / Panitia Ajudikasi).',
   SK_MASDASIK: 'Dasar Hukum: KAK Puldasik TA 2026 (Tim MASDASIK minimal 10 orang: 1 Kades/Perangkat, 1 Babinsa/Bhabinkamtibmas, 4 Pembantu Surveyor, 4 Tokoh/RT/Pemuda).'
 };
@@ -142,12 +142,13 @@ export function buildDocHtml(tpl, puldadisId, state, docDateIso, forWord = false
       <table style="font-size:11px;">
         <tr><td style="width:32%;">Usulan / Penetapan Klaster</td><td>${chkMark(p.klaster_ptsl === 'K1')} K1 &nbsp; ${chkMark(p.klaster_ptsl === 'K2')} K2 &nbsp; ${chkMark((p.klaster_ptsl || '').startsWith('K3'))} K3 (${p.klaster_ptsl}) &nbsp; ${chkMark((p.klaster_ptsl || '').startsWith('K4'))} K4 (${p.klaster_ptsl})</td></tr>
         <tr><td>Tindak Lanjut Pasal 26 (Bila K1)</td><td>${chkMark(r.jenis_penetapan_hak === 'KONVERSI_HM')} Penegasan Konversi HM &nbsp; ${chkMark(r.jenis_penetapan_hak === 'PENGAKUAN_HAK')} Pengakuan Hak (≥20 th) &nbsp; ${chkMark(r.jenis_penetapan_hak === 'PEMBERIAN_HAK')} Usulan Pemberian Hak Tanah Negara</td></tr>
+        <tr><td>Status Pembebanan & Pajak (VI)</td><td>Pembebanan: [ ] Sedang diagunkan &nbsp; <strong>[ ✓ ] Tidak diagunkan</strong> | BPHTB: <strong>${r.status_bphtb === 'TERHUTANG' ? 'Terutang (sesuai SP)' : (r.status_bphtb || '-')}</strong></td></tr>
         <tr><td>IV. Sanggahan (DI 309)</td><td>${hasObj ? '<strong>ADA KEBERATAN TERCATAT PADA DI 309</strong>' : 'Tidak ada sanggahan / keberatan.'}</td></tr>
-        <tr><td>V–VI. Pengesahan & Keputusan</td><td>${p.di202_disahkan ? 'TELAH DISAHKAN PADA BA DI 202' : 'Dalam proses pengumuman DI 201B (14 hari kalender)'}. ${p.di202_catatan ? 'Catatan: ' + p.di202_catatan : ''}</td></tr>
+        <tr><td>V–VI. Pengesahan & Keputusan</td><td>${p.di202_disahkan ? 'TELAH DISAHKAN PADA BA DI 202' : 'Dalam proses pengumuman DI 201B (14 hari kalender)'}. ${p.di202_catatan ? 'Catatan: ' + p.di202_catatan : ''} ${['ABSENTE', 'KELEBIHAN_MAKSIMUM'].includes(r.status_objek_khusus) ? '<strong>(Wajib pemberitahuan pengalihan hak — Juknis 3/2023 hal. 55)</strong>' : ''}</td></tr>
       </table>
       <table class="no-border" style="margin-top:10px; text-align:center; font-size:10.5px;">
         <tr>
-          <td colspan="3" style="text-align:left; font-weight:bold; padding-bottom:4px;">Petugas Pengumpul Data (3 Orang sesuai Juknis DI 201):</td>
+          <td colspan="3" style="text-align:left; font-weight:bold; padding-bottom:4px;">Petugas Pengumpul Data (3 Orang sesuai Juknis DI 201)** :</td>
         </tr>
         <tr>
           <td style="width:33%;">1. Petugas Yuridis 1,<div style="height:36px;"></div>( ............................ )</td>
@@ -158,6 +159,9 @@ export function buildDocHtml(tpl, puldadisId, state, docDateIso, forWord = false
           <td style="padding-top:10px;">Pemilik Tanah / Kuasa,${sigImg}<strong>${r.nama_pemohon || '....................'}</strong></td>
           <td style="padding-top:10px;">Wakil Ketua Bidang Yuridis,<div style="height:44px;"></div><strong>${cfg.waka_yuridis}</strong></td>
           <td style="padding-top:10px;">${desa}, ${tgl}<br/>Ketua Panitia Ajudikasi PTSL,<div style="height:44px;"></div><strong>${cfg.ketua_panitia}</strong></td>
+        </tr>
+        <tr>
+          <td colspan="3" style="padding-top:8px; text-align:left; font-size:9.5px;">Anggota Panitia Ajudikasi (Bag. III): 1. (........................) &nbsp;&nbsp; 2. (........................) &nbsp;&nbsp; Sekretaris: (........................)<br/><em>** PTSL PM: Pengumpul Data Yuridis ditandatangani Satgas Yuridis (Surat Dirjen PHPT No. HR.01/1032-400/X/2022).</em></td>
         </tr>
       </table>`;
   }
@@ -171,6 +175,7 @@ export function buildDocHtml(tpl, puldadisId, state, docDateIso, forWord = false
       <table class="no-border" style="margin-bottom:8px; font-size:11px;">
         <tr><td style="width:28%;">Nama Lengkap</td><td style="width:2%;">:</td><td><strong>${r.nama_pemohon || '-'}</strong></td></tr>
         <tr><td>NIK</td><td>:</td><td>${r.nik_pemohon || '-'}</td></tr>
+        <tr><td>Agama / Usia</td><td>:</td><td>.............................. / .......... tahun</td></tr>
         <tr><td>TTL / Pekerjaan</td><td>:</td><td>${r.tempat_tgl_lahir || '-'}</td></tr>
         <tr><td>Alamat Domisili</td><td>:</td><td>${r.alamat_domisili || (desa + ', Kec. ' + kec)}</td></tr>
       </table>
@@ -179,20 +184,28 @@ export function buildDocHtml(tpl, puldadisId, state, docDateIso, forWord = false
         <tr><td style="width:22%;"><strong>Sebelah Utara</strong></td><td>${r.batas_utara || '-'}</td><td style="width:22%;"><strong>Sebelah Timur</strong></td><td>${r.batas_timur || '-'}</td></tr>
         <tr><td><strong>Sebelah Selatan</strong></td><td>${r.batas_selatan || '-'}</td><td><strong>Sebelah Barat</strong></td><td>${r.batas_barat || '-'}</td></tr>
       </table>
-      <p style="margin-bottom:6px; text-align:justify;">Bidang tanah tersebut saya peroleh berdasarkan <strong>${r.alas_hak_jenis || '-'}</strong> (${r.alas_hak_nomor || '-'}) dan telah saya kuasai secara fisik selama ± <strong>${r.lama_penguasaan_tahun || 0} tahun</strong> terus-menerus, serta saya menyatakan bahwa:</p>
-      <ol style="margin-left:18px; margin-bottom:10px; text-align:justify;">
-        <li>Bidang tanah tersebut <strong>tidak dalam keadaan sengketa</strong> dan tidak terdapat keberatan dari pihak lain;</li>
-        <li>Bidang tanah tersebut <strong>bukan merupakan aset Pemerintah, Pemerintah Daerah, BUMN/BUMD, maupun Kawasan Hutan</strong>;</li>
-        <li>Saya telah memasang tanda batas (minimal <strong>3 patok batas</strong> permanen) yang disetujui tetangga berbatasan;</li>
-        <li>Apabila di kemudian hari pernyataan ini tidak benar, saya bersedia dituntut sesuai hukum yang berlaku dan sertipikat yang diterbitkan dapat dibatalkan.</li>
+      <p style="margin-bottom:6px; text-align:justify;">Bahwa bidang tanah tersebut pada tahun <strong>1960</strong> dikuasai/dimiliki oleh .............................. dan saya kuasai/miliki berdasarkan <strong>${r.alas_hak_jenis || '-'}</strong> (${r.alas_hak_nomor || '-'}) selama ± <strong>${r.lama_penguasaan_tahun || 0} tahun</strong> terus-menerus, serta menyatakan:</p>
+      <ol style="margin-left:18px; margin-bottom:8px; font-size:10.5px; text-align:justify;">
+        <li>Saya kuasai/miliki secara fisik dan terus-menerus;</li>
+        <li><strong>Tidak dijadikan jaminan sesuatu hutang</strong>;</li>
+        <li><strong>Tidak dalam keadaan sengketa</strong> atau keberatan dari pihak manapun;</li>
+        <li><strong>Bukan merupakan Aset Pemerintah</strong>/Pemprov/Kab/Kota/Desa/Kelurahan/BUMN/BUMD;</li>
+        <li><strong>Tidak berada/tidak termasuk dalam kawasan hutan</strong>;</li>
+        <li>BPHTB yang dikenakan menjadi tanggung jawab saya dan merupakan pajak/bea terutang yang wajib dilunasi (NJOP: Rp ..................)*;</li>
+        <li>PPh yang dikenakan atas perolehan (jual beli/waris/hibah/wasiat) menjadi tanggung jawab saya*;</li>
+        <li>Di atas tanah belum pernah diterbitkan sesuatu hak atas tanah/sertipikat, dan telah dipasang minimal <strong>3 patok batas</strong> permanen;</li>
+        <li>Alat bukti yang diajukan adalah benar; apabila di kemudian hari tidak benar, saya bertanggung jawab perdata/pidana dan bersedia sertipikat dibatalkan tanpa melibatkan Kementerian ATR/BPN.</li>
       </ol>
-      <table class="no-border" style="text-align:center; font-size:11px;">
+      <table class="no-border" style="text-align:center; font-size:10.5px;">
         <tr>
-          <td style="width:50%; text-align:left; vertical-align:top;">Saksi-Saksi:<br/><br/>1. ${r.saksi_1 || '....................................'} (Ttd: ...............)<br/><br/>2. ${r.saksi_2 || '....................................'} (Ttd: ...............)</td>
-          <td style="width:50%;">${desa}, ${tgl}<br/>Yang Membuat Pernyataan,<div style="border:1px dashed #666; width:95px; margin:4px auto; padding:2px; font-size:9px;">Meterai Rp10.000</div>${sigImg}<strong>${r.nama_pemohon || '....................'}</strong></td>
+          <td style="width:50%; text-align:left; vertical-align:top;">Saksi-Saksi (bukan keluarga derajat ke-2, Juknis 3/2023 hal. 42):<br/><br/>1. ${r.saksi_1 || '................................'}<br/><span style="font-size:9.5px;">NIK/Agama/Usia/Pekerjaan: .................... (Ttd: ..........)</span><br/><br/>2. ${r.saksi_2 || '................................'}<br/><span style="font-size:9.5px;">NIK/Agama/Usia/Pekerjaan: .................... (Ttd: ..........)</span></td>
+          <td style="width:50%;">${desa}, ${tgl}<br/>Yang Membuat Pernyataan,<div style="border:1px dashed #666; width:95px; margin:4px auto; padding:2px; font-size:9px;">Meterai Rp10.000**</div>${sigImg}<strong>${r.nama_pemohon || '....................'}</strong></td>
         </tr>
         <tr>
-          <td colspan="2" style="padding-top:14px;">Mengetahui,<br/>${cfg.lurah_kades}<div style="height:42px;"></div><strong>( ____________________________ )</strong></td>
+          <td colspan="2" style="padding-top:10px; text-align:left; font-size:9px;"><em>*Coret yang tidak perlu. **Tanpa meterai apabila: (1) tidak bersedia terutang BPHTB/PPh, (2) objek di areal PIPPIB, (3) tidak bersedia disertipikatkan, atau (4) anggaran hanya sampai Puldadis oleh Puldatan (Juknis 3/2023 hal. 97).</em></td>
+        </tr>
+        <tr>
+          <td colspan="2" style="padding-top:10px;">Mengetahui,<br/>${cfg.lurah_kades}<div style="height:40px;"></div><strong>( ____________________________ )</strong></td>
         </tr>
       </table>`;
   }
@@ -392,21 +405,25 @@ export function buildDocHtml(tpl, puldadisId, state, docDateIso, forWord = false
       </table>`;
   }
 
-  // 11. BA BATAS LAMPIRAN 7
+  // 11. BA BATAS LAMPIRAN 9 (Juknis No. 3/2023 hal. 90 — Putih → Hijau)
   if (tpl === 'BA_BATAS_L7') {
     return `
-      ${kopSuratHtml(cfg, 'LAMPIRAN 7')}
-      <div style="text-align:center; font-weight:bold; font-size:13px; margin-bottom:2px;">BERITA ACARA PERSETUJUAN PENUNJUK BATAS PASCA GAMBAR KARTIR</div>
-      <div style="text-align:center; font-size:11px; margin-bottom:10px;">(Lampiran 7 Juknis PTSL 2025 — Ubah Simbol Putih/Merah ke Hijau Tanpa Terbit PBT Ulang)</div>
+      ${kopSuratHtml(cfg, 'LAMPIRAN 9 JUKNIS')}
+      <div style="text-align:center; font-weight:bold; font-size:13px; margin-bottom:2px;">BERITA ACARA PERSETUJUAN PENUNJUK BATAS SETELAH PBT KLARIFIKASI SELESAI DIUMUMKAN</div>
+      <div style="text-align:center; font-size:11px; margin-bottom:10px;">(Lampiran 9 Juknis No. 3/Juknis-HK.02/III/2023 hal. 90 — Ubah Putih → Hijau Tanpa Terbit PBT Ulang)</div>
       <table style="margin-bottom:10px;">
         <tr><td style="width:35%;">Pemohon / NIK</td><td><strong>${r.nama_pemohon || '-'}</strong> / ${r.nik_pemohon || '-'}</td></tr>
         <tr><td>NIB / Luas Bidang</td><td>${p.nib || '-'} / <strong>${p.luas_ukur_m2 || '-'} m²</strong></td></tr>
-        <tr><td>Perubahan Simbol KKP</td><td><strong>PUTIH / MERAH → HIJAU (Disetujui)</strong> tanpa penerbitan PBT ulang.</td></tr>
+        <tr><td>Perubahan Simbol KKP</td><td><strong>PUTIH → HIJAU (Disetujui Penunjuk Batas)</strong> tanpa penerbitan PBT ulang.</td></tr>
       </table>
+      <p style="font-size:10.5px;"><em>Catatan: Bidang berwarna MERAH (sengketa/K2) tidak dapat diubah dengan BA ini; wajib melalui mediasi/DI 200 atau putusan pengadilan berkekuatan hukum tetap.</em></p>
       <table class="no-border" style="margin-top:16px; text-align:center; font-size:11px;">
         <tr>
-          <td style="width:50%;">Pemilik / Penunjuk Batas,${sigImg}<strong>${r.nama_pemohon || '....................'}</strong></td>
-          <td style="width:50%;">Wakil Ketua Bidang Fisik,<div style="height:44px;"></div><strong>${cfg.waka_fisik}</strong></td>
+          <td colspan="2" style="padding-bottom:10px;">Penunjuk Batas Bidang Tanah,${sigImg}<strong>${r.nama_penunjuk_batas || r.nama_pemohon || '....................'}</strong><br/>NIK: ${r.nik_penunjuk_batas || r.nik_pemohon || '....................'}</td>
+        </tr>
+        <tr>
+          <td style="width:50%;">Mengetahui, Satgas Yuridis,<div style="height:44px;"></div><strong>( ________________________ )</strong></td>
+          <td style="width:50%;">Mengetahui, Satgas Fisik,<div style="height:44px;"></div><strong>( ________________________ )</strong></td>
         </tr>
       </table>`;
   }
@@ -437,7 +454,9 @@ export function buildDocHtml(tpl, puldadisId, state, docDateIso, forWord = false
   if (tpl === 'DI201C') {
     const rows = state.puldadis.map((item, idx) => {
       const pc = state.parcels.find(x => x.puldadis_id === item.id);
-      return `<tr><td style="text-align:center;">${idx + 1}</td><td>${pc?.nib || '-'}</td><td><strong>${item.nama_pemohon}</strong><br/><span style="font-size:10px;">NIK: ${item.nik_pemohon.slice(0, 6)}******${item.nik_pemohon.slice(-4)}</span></td><td>${item.alas_hak_jenis}</td><td style="text-align:right;">${pc ? pc.luas_ukur_m2 : item.luas_tertulis_m2 || '-'}</td><td style="text-align:center;">${pc?.klaster_ptsl || '-'}</td><td style="text-align:center;">${pc?.kw_status || '-'}</td></tr>`;
+      const nik = item.nik_pemohon || '';
+      const nikMasked = nik.length >= 10 ? `${nik.slice(0, 6)}******${nik.slice(-4)}` : (nik || '-');
+      return `<tr><td style="text-align:center;">${idx + 1}</td><td>${pc?.nib || '-'}</td><td><strong>${item.nama_pemohon}</strong><br/><span style="font-size:10px;">NIK: ${nikMasked}</span></td><td>${item.alas_hak_jenis}</td><td style="text-align:right;">${pc ? pc.luas_ukur_m2 : item.luas_tertulis_m2 || '-'}</td><td style="text-align:center;">${pc?.klaster_ptsl || '-'}</td><td style="text-align:center;">${pc?.kw_status || '-'}</td></tr>`;
     }).join('');
     return `
       ${kopSuratHtml(cfg, 'D.I. 201C')}
@@ -612,6 +631,8 @@ export function buildDocHtml(tpl, puldadisId, state, docDateIso, forWord = false
         <tr><td style="width:55%;">1. Deteksi Tapak Bangunan GeoAI / Manual (Target ≥60%)</td><td><strong>${pctBang}% (${state.village.tapak_bangunan_terdeteksi}/${state.village.total_bangunan_estimasi})</strong></td></tr>
         <tr><td>2. SLA Peta Foto & DTM (GSD ≤0,12m, CE90 ≤0,40m, DTM &lt;2m)</td><td><strong>GSD ${state.village.gsd_m}m | CE90 ${state.village.ce90_m}m | DTM ${state.village.dtm_v_m}m</strong></td></tr>
         <tr><td>3. Bidang Fasos/Fasum/Unsur Geografis Terpetakan</td><td><strong>${state.parcels.filter(x => x.is_fasos).length} bidang</strong></td></tr>
+        <tr><td>4. Bidang Luas Diluar Kewajaran (&gt;7.000m² kelurahan / &gt;5ha desa)</td><td><strong>${state.parcels.filter(x => { const pd = state.puldadis.find(d => d.id === x.puldadis_id); return pd?.status_awal_tanah !== 'SUDAH_SERTIPIKAT' && isAreaUnusual(x.luas_ukur_m2, pd?.desa_kelurahan || state.village.nama_desa).unusual; }).length} bidang</strong></td></tr>
+        <tr><td>5. Validasi Buku Tanah (BT) Selesai di KKP</td><td><strong>${state.parcels.filter(x => x.bt_valid_di_kkp).length}/${state.parcels.length} bidang</strong></td></tr>
       </table>
       <table class="no-border" style="margin-top:14px; text-align:center; font-size:11px;">
         <tr>
@@ -621,30 +642,34 @@ export function buildDocHtml(tpl, puldadisId, state, docDateIso, forWord = false
       </table>`;
   }
 
-  // 20. LAMPIRAN 5
+  // 20. LAMPIRAN 11 & 12 (Juknis No. 3/2023 hal. 92–93)
   if (tpl === 'LAMPIRAN5') {
     const overlaps = state.parcels.filter(x => x.is_overlap);
-    const residu = state.parcels.filter(x => ['KW4', 'KW5', 'KW6'].includes(x.kw_status) || x.is_residu_lampiran5 || x.klaster_ptsl === 'K4.2');
+    const residu = state.parcels.filter(x => x.is_residu_lampiran5 || x.klaster_ptsl === 'K4.2');
     const ovRows = overlaps.map((x, i) => {
       const pd = state.puldadis.find(d => d.id === x.puldadis_id);
-      return `<tr><td style="text-align:center;">${i + 1}</td><td>${x.nib || '-'}</td><td>${pd?.nama_pemohon || '-'}</td><td>${x.luas_ukur_m2} m²</td><td>${x.kw_status} / ${x.klaster_ptsl}</td><td>Klarifikasi lapangan & BA Penataan</td></tr>`;
-    }).join('') || '<tr><td colspan="6" style="text-align:center;">NIHIL — Tidak ditemukan bidang tumpang tindih (overlap).</td></tr>';
+      const others = state.parcels
+        .filter(o => o.id !== x.id && polygonsTrulyOverlap(x.coords, o.coords))
+        .map(o => o.nib || state.puldadis.find(d => d.id === o.puldadis_id)?.kode_berkas || o.id);
+      const ket = others.length ? `Overlap dengan NIB ${others.join(', ')}` : 'Overlap terdeteksi';
+      return `<tr><td style="text-align:center;">${i + 1}</td><td>${pd?.desa_kelurahan || desa}</td><td>${pd?.kecamatan || kec}</td><td>${x.nib || '-'}</td><td>${pd?.nomor_hak_lama || '-'}</td><td style="text-align:right;">${x.luas_ukur_m2} m²</td><td>${ket}</td></tr>`;
+    }).join('') || '<tr><td colspan="7" style="text-align:center;">NIHIL — Tidak ditemukan bidang tumpang tindih (overlap).</td></tr>';
     const resRows = residu.map((x, i) => {
       const pd = state.puldadis.find(d => d.id === x.puldadis_id);
-      return `<tr><td style="text-align:center;">${i + 1}</td><td>${pd?.nomor_hak_lama || '-'}</td><td>${pd?.nama_pemohon || '-'}</td><td style="text-align:center;">${x.kw_status}</td><td>${x.klaster_ptsl}</td><td>Identifikasi fisik K4 / validasi SU & BT</td></tr>`;
-    }).join('') || '<tr><td colspan="6" style="text-align:center;">NIHIL — Seluruh bidang KW 4–6 telah terpetakan.</td></tr>';
+      return `<tr><td style="text-align:center;">${i + 1}</td><td>${pd?.desa_kelurahan || desa}</td><td>${pd?.kecamatan || kec}</td><td>${pd?.nomor_hak_lama || '-'}</td><td>${x.nib || '-'}</td><td>${x.kw_status} / ${x.klaster_ptsl} — Tidak dapat dipetakan</td></tr>`;
+    }).join('') || '<tr><td colspan="6" style="text-align:center;">NIHIL — Seluruh bidang K4 telah terpetakan.</td></tr>';
     return `
-      ${kopSuratHtml(cfg, 'LAMPIRAN 5 KAK')}
-      <div style="text-align:center; font-weight:bold; font-size:13px; margin-bottom:10px;">DAFTAR BIDANG TUMPANG TINDIH (OVERLAP) & RESIDU KW 4–6 / K4.2</div>
-      <div style="font-weight:bold; margin-bottom:4px;">A. Daftar Bidang Terindikasi Overlap (True Spatial Intersection):</div>
-      <table style="font-size:10.5px; margin-bottom:10px;">
-        <thead><tr style="background:#f1f5f9;"><th>No</th><th>NIB</th><th>Pemohon</th><th>Luas Ukur</th><th>KW / Klaster</th><th>Tindak Lanjut</th></tr></thead>
-        <tbody>${ovRows}</tbody>
-      </table>
-      <div style="font-weight:bold; margin-bottom:4px;">B. Daftar Residu KW 4–6 & K4.2 Tidak Dapat Dipetakan:</div>
-      <table style="font-size:10.5px; margin-bottom:10px;">
-        <thead><tr style="background:#f1f5f9;"><th>No</th><th>No. Hak Lama</th><th>Pemegang Hak</th><th>KW</th><th>Klaster</th><th>Keterangan</th></tr></thead>
+      ${kopSuratHtml(cfg, 'LAMPIRAN 11 & 12')}
+      <div style="text-align:center; font-weight:bold; font-size:13px; margin-bottom:10px;">DAFTAR BIDANG K4 TIDAK DAPAT DIPETAKAN (LAMP. 11) & OVERLAP (LAMP. 12)</div>
+      <div style="font-weight:bold; margin-bottom:4px;">A. Lampiran 11 — Daftar Bidang Tanah K4 Yang Tidak Dapat Dipetakan:</div>
+      <table style="font-size:10px; margin-bottom:10px;">
+        <thead><tr style="background:#f1f5f9;"><th>No</th><th>Desa/Kelurahan</th><th>Kecamatan</th><th>Nomor Hak</th><th>NIB</th><th>Keterangan</th></tr></thead>
         <tbody>${resRows}</tbody>
+      </table>
+      <div style="font-weight:bold; margin-bottom:4px;">B. Lampiran 12 — Daftar Bidang Tanah Tumpang Tindih (Overlap):</div>
+      <table style="font-size:10px; margin-bottom:10px;">
+        <thead><tr style="background:#f1f5f9;"><th>No</th><th>Desa/Kelurahan</th><th>Kecamatan</th><th>NIB</th><th>No. Hak</th><th>Luas (m²)</th><th>Keterangan</th></tr></thead>
+        <tbody>${ovRows}</tbody>
       </table>
       <table class="no-border" style="margin-top:14px; text-align:center; font-size:11px;">
         <tr>
