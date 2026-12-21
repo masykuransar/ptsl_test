@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIM-PTSL Puldasik Terpadu v5.0 — Automasi Petugas & Masyarakat</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F2942'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23C59B27' stroke-width='2.5'/%3E%3Cpolygon points='16,9 19,16 16,23 13,16' fill='%23C59B27'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="./src/css/styles.css" />
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="navy-bg text-white border-b-4 gold-border sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center border border-[#C59B27]/60">
+          <i data-lucide="compass" class="w-5 h-5 gold-text"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base font-extrabold tracking-tight leading-tight">SIM-PTSL Puldasik Terpadu</h1>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#C59B27]/20 text-[#F5D77A] border border-[#C59B27]/40">v5.0 Audited</span>
+            <span id="netStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">Offline-Ready</span>
+          </div>
+          <p id="roleBanner" class="text-[11px] text-slate-300">Automasi 13 Tahap PTSL, Auto-Klaster K1–K4.2, 7 Daftar Puldasik & 22 Formulir Resmi</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnCloudSyncOpen" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-semibold flex items-center gap-1">
+          <i data-lucide="cloud-upload" class="w-3.5 h-3.5 gold-text"></i> Sync Supabase
+        </button>
+        <select id="roleSelect" class="bg-white/10 border border-white/20 text-white text-xs font-medium rounded-lg px-2.5 py-1.5">
+          <option value="SATGAS_FISIK" class="text-slate-900">Satgas Fisik (Utama)</option>
+          <option value="MASDASIK" class="text-slate-900">MASDASIK / Desa</option>
+          <option value="SATGAS_YURIDIS" class="text-slate-900">Satgas Yuridis</option>
+          <option value="ADMIN_KANTAH" class="text-slate-900">Admin Kantah / Panitia</option>
+          <option value="MASYARAKAT" class="text-slate-900">Portal Masyarakat (Warga)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 pb-2">
+      <nav class="flex gap-1.5 overflow-x-auto hide-scroll">
+        <button data-tab="puldasik" class="nav-btn active px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Puldasik Cepat
+        </button>
+        <button data-tab="puldadis" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Puldadis Digital
+        </button>
+        <button data-tab="rekap" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i> Rekap & 7 Daftar
+          <span id="badgeCount" class="ml-0.5 px-1.5 rounded-full bg-[#C59B27] text-[#0F2942] text-[10px] font-bold">0</span>
+        </button>
+        <button data-tab="dashboard" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> 13 Tahap & Desa Lengkap
+        </button>
+        <button data-tab="pengumuman" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition">
+          <i data-lucide="clipboard-check" class="w-3.5 h-3.5"></i> Kartir & DI 201B
+        </button>
+        <button data-tab="dokumen" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i> Dokumen & Cetak
+          <span class="px-1.5 rounded-full bg-emerald-400 text-[#0F2942] text-[10px] font-extrabold">22</span>
+        </button>
+        <button data-tab="regulasi" class="nav-btn px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1.5 transition">
+          <i data-lucide="calculator" class="w-3.5 h-3.5"></i> SKB 3M & Regulasi
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 py-4 flex-1">
+
+    <!-- ======================= 1. PULDASIK CEPAT ======================= -->
+    <section id="tab-puldasik" class="tab-panel space-y-3">
+      <div class="bg-white rounded-xl p-3 shadow-sm border border-slate-200 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnDrawToggle" class="px-3 py-2 rounded-lg navy-bg text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90">
+              <i data-lucide="pentagon" class="w-4 h-4 gold-text"></i> Gambar Bidang
+            </button>
+            <button id="btnUndoPt" disabled class="px-2.5 py-2 rounded-lg border text-xs font-semibold text-slate-600 disabled:opacity-40">Undo</button>
+            <button id="btnFinishDraw" disabled class="px-2.5 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold disabled:opacity-40">Selesai</button>
+            <button id="btnClearDraw" class="px-2.5 py-2 rounded-lg border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50">Bersihkan</button>
+
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-semibold cursor-pointer">
+              <input id="chkSnap" type="checkbox" checked class="accent-emerald-600 w-3.5 h-3.5" /> Snap ≤6m
+            </label>
+            <button id="btnToggleCogo" class="px-2.5 py-2 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="ruler" class="w-3.5 h-3.5"></i> COGO
+            </button>
+            <button id="btnGpsPoint" class="px-2.5 py-2 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i> +Titik GPS
+            </button>
+            <label class="px-2.5 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import GeoJSON/KML
+              <input id="fileImportLayer" type="file" accept=".geojson,.json,.kml" class="hidden" />
+            </label>
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-900 text-xs font-semibold cursor-pointer">
+              <input id="chkGrid36" type="checkbox" class="accent-amber-600 w-3.5 h-3.5" /> Grid 36 Ha
+            </label>
+            <button id="btnToggleQc" class="px-2.5 py-2 rounded-lg border border-teal-200 bg-teal-50 text-teal-900 text-xs font-bold flex items-center gap-1">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> SLA & QC Ukur
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
+              <button data-mode="symbol" class="map-mode-btn bg-white text-[#0F2942] shadow-sm px-2.5 py-1 rounded-md">4 Warna KKP</button>
+              <button data-mode="kw" class="map-mode-btn text-slate-600 px-2.5 py-1 rounded-md">KW 1–6</button>
+              <button data-mode="cluster" class="map-mode-btn text-slate-600 px-2.5 py-1 rounded-md">Klaster</button>
+            </div>
+            <select id="basemapSelect" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-medium bg-white">
+              <option value="imagery">Satelit (ArcGIS)</option>
+              <option value="street">Jalan (ArcGIS)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="cogoPanel" class="hidden pt-2.5 border-t border-slate-200 grid sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs bg-indigo-50/50 p-2.5 rounded-lg">
+          <div class="flex items-center gap-1.5"><span class="font-bold text-indigo-900 whitespace-nowrap">Jarak (m):</span><input id="cogoDist" type="number" step="0.1" min="0.1" placeholder="15.5" class="w-full border rounded px-2 py-1 bg-white" /></div>
+          <div class="flex items-center gap-1.5"><span class="font-bold text-indigo-900 whitespace-nowrap">Azimut (°):</span><input id="cogoAzimuth" type="number" step="0.5" min="0" max="360" placeholder="90" class="w-full border rounded px-2 py-1 bg-white" /></div>
+          <button id="btnAddCogo" class="px-3 py-1.5 rounded-lg bg-indigo-700 text-white font-semibold hover:bg-indigo-800">+ Plot Jarak/Azimut</button>
+          <div><input id="cogoLatLng" type="text" placeholder="Lat, Lng (1.4409, 125.1280)" class="w-full border rounded px-2 py-1 bg-white font-mono text-[11px]" /></div>
+          <button id="btnAddLatLng" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white font-semibold hover:bg-slate-900">+ Plot Koordinat</button>
+        </div>
+
+        <div id="qcPanel" class="hidden pt-2.5 border-t border-slate-200 grid md:grid-cols-3 gap-3 text-xs bg-teal-50/50 p-3 rounded-lg">
+          <div class="bg-white rounded-lg p-2.5 border border-teal-200 space-y-1.5">
+            <div class="flex items-center justify-between"><span class="font-bold text-[#0F2942]">SLA Peta Foto & DTM (KAK 2026)</span><span id="slaStatusBadge" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">LULUS SLA</span></div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div><label class="text-[10px] text-slate-500 block">GSD ≤0.12m</label><input id="slaGsd" type="number" step="0.01" value="0.08" class="w-full border rounded px-1.5 py-1 font-mono" /></div>
+              <div><label class="text-[10px] text-slate-500 block">CE90 ≤0.40m</label><input id="slaCe90" type="number" step="0.01" value="0.25" class="w-full border rounded px-1.5 py-1 font-mono" /></div>
+              <div><label class="text-[10px] text-slate-500 block">DTM &lt;2.0m</label><input id="slaDtm" type="number" step="0.1" value="1.2" class="w-full border rounded px-1.5 py-1 font-mono" /></div>
+            </div>
+          </div>
+          <div class="bg-white rounded-lg p-2.5 border border-teal-200 space-y-1.5">
+            <div class="flex items-center justify-between"><span class="font-bold text-[#0F2942]">Proyeksi TM-3° (DGN95)</span><span id="tm3ZoneBadge" class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold text-[10px]">Zona 51.2</span></div>
+            <div id="tm3Readout" class="font-mono text-[11px] bg-slate-50 border rounded p-1.5 text-slate-700">Klik peta / patok untuk melihat TM-3°.</div>
+          </div>
+          <div class="bg-white rounded-lg p-2.5 border border-teal-200 space-y-1.5 flex flex-col justify-between">
+            <div><div class="font-bold text-[#0F2942] mb-1">QC Topologi (True Polygon Intersection)</div><div id="qcAuditResult" class="text-[11px] text-slate-600">Klik tombol untuk uji overlap geometris & 7 daftar.</div></div>
+            <button id="btnRunQcAudit" class="w-full py-1.5 rounded-lg bg-teal-700 text-white font-bold hover:bg-teal-800">Jalankan Audit QC Topologi</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white rounded-xl p-3 shadow-sm border border-slate-200 space-y-2">
+          <div id="digitizeMap"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] px-1">
+            <span id="drawHint" class="font-medium text-[#0F2942]">Klik "Gambar Bidang" lalu klik patok di peta, atau pakai COGO / +Titik GPS.</span>
+            <div class="flex flex-wrap gap-3 text-slate-600">
+              <span id="gpsAccBadge" class="text-slate-400">GPS: Siap</span>
+              <span>Titik: <strong id="statPts">0</strong></span>
+              <span>Luas: <strong id="statArea" class="text-emerald-700">0 m²</strong></span>
+              <span>Keliling: <strong id="statPerim">0 m</strong></span>
+            </div>
+          </div>
+          <div id="mapLegend" class="flex flex-wrap gap-3 px-1 pt-1 border-t text-[10px] font-semibold text-slate-600"></div>
+        </div>
+
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between border-b pb-2">
+            <h2 class="text-sm font-bold text-[#0F2942]">Atribut Puldasik & Auto-Klaster</h2>
+            <span id="overlapBadge" class="hidden px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-bold text-[10px]">OVERLAP!</span>
+          </div>
+          <div>
+            <label class="font-semibold text-slate-700 block mb-1">Tautkan Berkas Puldadis</label>
+            <select id="p_link_puldadis" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"></select>
+            <p id="linkInfo" class="text-[11px] text-slate-500 mt-1"></p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="font-semibold block mb-1">NIB</label><input id="p_nib" placeholder="23.07.01.02.xxxx" class="w-full border rounded-lg px-2 py-1.5 font-mono" /></div>
+            <div><label class="font-semibold block mb-1">IIPPBT</label><input id="p_iippbt" value="Permukiman" class="w-full border rounded-lg px-2 py-1.5" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="font-semibold block mb-1">Luas Ukur (m²)</label><input id="p_luas_ukur" type="number" step="0.01" class="w-full border rounded-lg px-2 py-1.5 bg-slate-50 font-bold text-emerald-700" /></div>
+            <div><label class="font-semibold block mb-1">Keliling (m)</label><input id="p_keliling" type="number" step="0.01" class="w-full border rounded-lg px-2 py-1.5 bg-slate-50" /></div>
+          </div>
+          <p id="areaDiffBox" class="hidden p-2 rounded-lg bg-blue-50 border border-blue-200 text-[11px] text-blue-800"></p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-semibold block mb-1">Status KW</label>
+              <select id="p_kw" class="w-full border rounded-lg px-2 py-1.5 bg-white font-semibold">
+                <option value="BARU">BARU (Belum Terdaftar)</option><option value="KW1">KW1</option><option value="KW2">KW2</option>
+                <option value="KW3">KW3</option><option value="KW4">KW4</option><option value="KW5">KW5</option><option value="KW6">KW6</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold block mb-1">Warna Batas KKP</label>
+              <select id="p_color" class="w-full border rounded-lg px-2 py-1.5 bg-white font-semibold">
+                <option value="HIJAU">HIJAU (Setuju)</option><option value="PUTIH">PUTIH (Belum TTD)</option>
+                <option value="MERAH">MERAH (Sengketa)</option><option value="UNGU">UNGU (Sertipikat)</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <label class="flex items-center gap-1 px-2 py-1 rounded border bg-slate-50 cursor-pointer text-[10px] font-semibold"><input id="p_chk_peta" type="checkbox" class="accent-emerald-600" /> Peta KKP</label>
+            <label class="flex items-center gap-1 px-2 py-1 rounded border bg-slate-50 cursor-pointer text-[10px] font-semibold"><input id="p_chk_sus" type="checkbox" class="accent-emerald-600" /> SU Spasial</label>
+            <label class="flex items-center gap-1 px-2 py-1 rounded border bg-slate-50 cursor-pointer text-[10px] font-semibold"><input id="p_chk_sut" type="checkbox" class="accent-emerald-600" /> SU Tekstual</label>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-semibold block mb-1">Metode Pengukuran</label>
+              <select id="p_metode_ukur" class="w-full border rounded-lg px-2 py-1.5 bg-white">
+                <option value="FOTOGRAMETRIS">Fotogrametris</option><option value="SUPLESI">Suplesi</option>
+                <option value="GNSS_RTK">GNSS RTK/CORS</option><option value="KOMBINASI">Kombinasi</option>
+              </select>
+            </div>
+            <div><label class="font-semibold block mb-1">Ikatan TDT / CORS</label><input id="p_tdt_ref" placeholder="CORS-BTG01" class="w-full border rounded-lg px-2 py-1.5 font-mono" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-semibold block mb-1">Indikator Perbaikan</label>
+              <select id="p_perbaikan_alasan" class="w-full border rounded-lg px-2 py-1.5 bg-white">
+                <option value="NORMAL">Normal / Baru</option><option value="TOPOGRAFI">Tidak Sesuai Topografi</option>
+                <option value="TIDAK_SESUAI_SU">Tidak Sesuai SU</option><option value="BIDANG_SERAGAM">Bidang Seragam</option>
+                <option value="OVERLAP">Overlap</option><option value="LOKALISIR">Salah Posisi</option><option value="LUAR_DESA">Luar Desa</option>
+              </select>
+            </div>
+            <div><label class="font-semibold block mb-1">No. BA Penataan</label><input id="p_ba_penataan" placeholder="BA-012/2026" class="w-full border rounded-lg px-2 py-1.5" /></div>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded border border-amber-200 bg-amber-50/70 cursor-pointer text-[10px] font-semibold text-amber-900"><input id="p_is_fasos" type="checkbox" class="accent-amber-600" /> Bidang Fasos/Fasum/Unsur Geografis (Wajib NIB)</label>
+            <label class="flex items-center gap-1.5 px-2 py-1 rounded border border-purple-200 bg-purple-50/70 cursor-pointer text-[10px] font-semibold text-purple-900"><input id="p_is_residu" type="checkbox" class="accent-purple-600" /> Tandai Residu K4.2 Tidak Dapat Dipetakan (Lamp. 5)</label>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-[#0F2942] text-[11px]">Foto Geotagging Patok</span>
+              <label class="px-2 py-1 rounded bg-white border border-slate-300 text-[10px] font-semibold cursor-pointer hover:bg-slate-100">
+                + Ambil Foto
+                <input id="p_photo_input" type="file" accept="image/*" capture="environment" class="hidden" />
+              </label>
+            </div>
+            <div id="photoPreviewWrap" class="hidden"><img id="photoPreviewImg" class="w-full h-24 object-cover rounded-lg border" alt="Foto Patok" /></div>
+          </div>
+          <label class="flex items-center gap-2 p-2 rounded-lg bg-emerald-50 border border-emerald-200 cursor-pointer">
+            <input id="p_ba_batas" type="checkbox" class="accent-emerald-600 w-4 h-4" />
+            <span class="text-[11px] text-emerald-900">BA Persetujuan Batas (Putih/Merah → Hijau tanpa PBT ulang)</span>
+          </label>
+          <button id="btnSaveParcel" class="w-full navy-bg text-white font-bold py-2.5 rounded-lg hover:opacity-90 flex items-center justify-center gap-1.5">
+            <i data-lucide="save" class="w-4 h-4 gold-text"></i> Simpan Poligon & Auto-Klaster
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= 2. PULDADIS DIGITAL ======================= -->
+    <section id="tab-puldadis" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-[#0F2942]">Formulir Digital Puldadis (DI 201, SPPF & Validasi Pasal 30)</h2>
+          <p class="text-xs text-slate-500">Mendukung <strong>Mode Wawancara Petugas</strong> & <strong>Mode Warga (Wizard 4 Langkah)</strong> + Tanda Tangan Digital.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="inline-flex rounded-lg bg-slate-100 p-1 text-xs font-semibold">
+            <button id="modeWawancaraBtn" class="px-3 py-1 rounded-md bg-white text-[#0F2942] shadow-sm">Wawancara</button>
+            <button id="modeWargaBtn" class="px-3 py-1 rounded-md text-slate-600">Mode Warga</button>
+          </div>
+          <button id="btnNewForm" class="px-3 py-1.5 rounded-lg border text-xs font-semibold hover:bg-slate-50">+ Baru</button>
+        </div>
+      </div>
+
+      <div id="wizardBar" class="hidden bg-white rounded-xl p-3 shadow-sm border border-slate-200">
+        <div class="grid grid-cols-4 gap-2 text-center text-[11px] font-semibold">
+          <button data-step="1" class="wiz-step py-1.5 rounded-lg bg-[#0F2942] text-white">1. Identitas</button>
+          <button data-step="2" class="wiz-step py-1.5 rounded-lg bg-slate-100 text-slate-500">2. Lokasi & Pajak</button>
+          <button data-step="3" class="wiz-step py-1.5 rounded-lg bg-slate-100 text-slate-500">3. Alas Hak & Saksi</button>
+          <button data-step="4" class="wiz-step py-1.5 rounded-lg bg-slate-100 text-slate-500">4. Berkas & TTD</button>
+        </div>
+      </div>
+
+      <form id="puldadisForm" class="space-y-4">
+        <input type="hidden" id="f_id" />
+        <div data-form-step="1" class="form-section bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3 text-xs">
+          <div class="flex justify-between items-center border-b pb-2">
+            <h3 class="text-sm font-bold text-[#0F2942]">1. Identitas Subjek, Penunjuk Batas & Kuasa</h3>
+            <span id="kodePreview" class="text-[11px] font-mono bg-slate-100 px-2 py-0.5 rounded">Kode: otomatis</span>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div><label class="font-semibold block mb-1">Nama Pemohon *</label><input id="f_nama" required class="w-full border rounded-lg px-3 py-2" placeholder="Sesuai KTP" /></div>
+            <div><label class="font-semibold block mb-1">NIK (16 Digit) *</label><input id="f_nik" required maxlength="16" class="w-full border rounded-lg px-3 py-2 font-mono" placeholder="717201xxxxxxxxxx" /></div>
+            <div>
+              <label class="font-semibold block mb-1">Jenis Subjek (Cek K3 Pasal 30)</label>
+              <select id="f_jenis_subjek" class="w-full border rounded-lg px-3 py-2 bg-white">
+                <option value="WNI">WNI (Memenuhi Syarat HM)</option>
+                <option value="WNA">WNA (Auto K3.2)</option>
+                <option value="BUMN_BUMD_BHMN">BUMN / BUMD / BHMN (Auto K3.2)</option>
+                <option value="BADAN_HUKUM_SWASTA">Badan Hukum Swasta (Auto K3.2)</option>
+                <option value="TIDAK_DIKETAHUI">Subjek Tidak Diketahui (Auto K3.2)</option>
+                <option value="MENOLAK_PTSL">Menolak Ikut PTSL (Auto K3.2)</option>
+              </select>
+            </div>
+            <div><label class="font-semibold block mb-1">No. HP / WhatsApp</label><input id="f_hp" class="w-full border rounded-lg px-3 py-2" placeholder="08xxxxxxxxxx" /></div>
+            <div><label class="font-semibold block mb-1">TTL / Pekerjaan</label><input id="f_ttl" class="w-full border rounded-lg px-3 py-2" placeholder="Bitung, 1985 / Wiraswasta" /></div>
+            <div><label class="font-semibold block mb-1">Alamat Domisili</label><input id="f_alamat" class="w-full border rounded-lg px-3 py-2" placeholder="Lingkungan / RT-RW" /></div>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-3 rounded-lg">
+            <div><label class="font-semibold block mb-1">Penunjuk Batas</label><input id="f_penunjuk_nama" class="w-full border rounded-lg px-2.5 py-1.5 bg-white" /></div>
+            <div><label class="font-semibold block mb-1">NIK Penunjuk Batas</label><input id="f_penunjuk_nik" maxlength="16" class="w-full border rounded-lg px-2.5 py-1.5 font-mono bg-white" /></div>
+            <div><label class="font-semibold block mb-1">Hubungan</label><input id="f_penunjuk_hub" class="w-full border rounded-lg px-2.5 py-1.5 bg-white" placeholder="Pemohon / Keluarga / Kuasa" /></div>
+            <div><label class="font-semibold block mb-1">No. Surat Kuasa (Bila Wakil)</label><input id="f_surat_kuasa" class="w-full border rounded-lg px-2.5 py-1.5 bg-white" placeholder="Opsional" /></div>
+          </div>
+        </div>
+
+        <div data-form-step="2" class="form-section bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3 text-xs">
+          <h3 class="text-sm font-bold text-[#0F2942] border-b pb-2">2. Lokasi Bidang, Pemadanan NIB–NOP & BPHTB (SEB BPHTB)</h3>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div><label class="font-semibold block mb-1">Desa / Kelurahan *</label><input id="f_desa" required value="Kelurahan Girian" class="w-full border rounded-lg px-3 py-2" /></div>
+            <div><label class="font-semibold block mb-1">Kecamatan</label><input id="f_kec" value="Girian" class="w-full border rounded-lg px-3 py-2" /></div>
+            <div><label class="font-semibold block mb-1">Luas Tertulis (m²)</label><input id="f_luas_tertulis" type="number" step="0.1" class="w-full border rounded-lg px-3 py-2" /></div>
+            <div><label class="font-semibold block mb-1">NOP PBB-P2</label><input id="f_nop" class="w-full border rounded-lg px-3 py-2 font-mono" placeholder="71.72.010.001.001-0101.0" /></div>
+            <div>
+              <label class="font-semibold block mb-1">Status Pemadanan NIB–NOP</label>
+              <select id="f_padan_nop" class="w-full border rounded-lg px-3 py-2 bg-white">
+                <option value="PADAN">PADAN (Sinkron PBB-P2)</option>
+                <option value="BELUM_PADAN">BELUM PADAN (Tetap Diproses — SEB #22)</option>
+                <option value="TIDAK_ADA_NOP">Belum Memiliki NOP</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold block mb-1">Status BPHTB / PPh</label>
+              <select id="f_bphtb" class="w-full border rounded-lg px-3 py-2 bg-white">
+                <option value="BELUM_VERIFIKASI">Belum Verifikasi</option>
+                <option value="NIHIL">Nihil (Terverifikasi)</option>
+                <option value="NIHIL_BELUM_VERIFIKASI">Nihil Belum Verifikasi (Perlu SP Kurang Bayar)</option>
+                <option value="TERHUTANG">Terhutang (Auto K3.1)</option>
+                <option value="LUNAS">Lunas</option>
+                <option value="BEBAS_PAJAK">Bebas Pajak</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div data-form-step="3" class="form-section bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3 text-xs">
+          <h3 class="text-sm font-bold text-[#0F2942] border-b pb-2">3. Alas Hak, Objek Pasal 30, Penetapan Hak (Pasal 26) & Batas</h3>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="font-semibold block mb-1">Status Awal</label>
+              <select id="f_status_awal" class="w-full border rounded-lg px-3 py-2 bg-white">
+                <option value="BELUM_TERDAFTAR">Belum Terdaftar</option>
+                <option value="SUDAH_SERTIPIKAT">Sudah Sertipikat (Auto K4)</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-semibold block mb-1">Status Objek Khusus (Cek K3)</label>
+              <select id="f_objek_khusus" class="w-full border rounded-lg px-3 py-2 bg-white">
+                <option value="NORMAL">Normal / Clean</option>
+                <option value="P3MB">Tanah P3MB (Auto K3.2)</option>
+                <option value="PRK5">Tanah Prk 5 (Auto K3.2)</option>
+                <option value="RUMAH_GOL_III">Rumah Gol. III Belum Lunas (Auto K3.2)</option>
+                <option value="TANAH_ULAYAT">Tanah Ulayat (Auto K3.2)</option>
+                <option value="ABSENTE">Tanah Absente (Auto K3.2)</option>
+                <option value="KELEBIHAN_MAKSIMUM">Kelebihan Maksimum (Auto K3.2)</option>
+                <option value="KAWASAN_HUTAN">Kawasan Hutan (Auto K3.2)</option>
+                <option value="ASET_PEMERINTAH">Aset Pemerintah/BUMN (Auto K3.2)</option>
+              </select>
+            </div>
+            <div><label class="font-semibold block mb-1">No. Hak Lama (Bila K4)</label><input id="f_nomor_hak" class="w-full border rounded-lg px-3 py-2" placeholder="HM 00045" /></div>
+            <div>
+              <label class="font-semibold block mb-1">Jenis Alas Hak</label>
+              <select id="f_alas_jenis" class="w-full border rounded-lg px-3 py-2 bg-white">
+                <option>Akta Jual Beli (AJB)</option><option>Surat Keterangan Tanah (SKT)</option>
+                <option>Surat Keterangan Waris</option><option>Akta Hibah</option>
+                <option>Letter C / Girik / SPPT</option><option>Sertipikat Analog / Lama</option>
+                <option>Penguasaan Fisik (Sporadik)</option>
+              </select>
+            </div>
+            <div><label class="font-semibold block mb-1">No. / Tahun Perolehan</label><input id="f_alas_nomor" class="w-full border rounded-lg px-3 py-2" placeholder="No. 14/2019" /></div>
+            <div><label class="font-semibold block mb-1">Lama Penguasaan (Tahun)</label><input id="f_lama_kuasa" type="number" min="0" value="10" class="w-full border rounded-lg px-3 py-2" /></div>
+            <div class="sm:col-span-2">
+              <label class="font-semibold block mb-1">Tindak Lanjut Penetapan Hak (Pasal 26 Permen 6/2018)</label>
+              <select id="f_penetapan_hak" class="w-full border rounded-lg px-3 py-2 bg-white">
+                <option value="KONVERSI_HM">Penegasan Konversi Hak Milik</option>
+                <option value="PENGAKUAN_HAK">Pengakuan Hak (Penguasaan Fisik ≥20 Tahun)</option>
+                <option value="PEMBERIAN_HAK">Usulan Pemberian Hak atas Tanah Negara</option>
+                <option value="TIDAK_DITETAPKAN">Tidak Ditetapkan (K4 / Pemetaan Saja)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid sm:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-lg">
+            <div><label class="font-semibold block mb-1">Utara</label><input id="f_b_utara" class="w-full border rounded px-2 py-1.5 bg-white" /></div>
+            <div><label class="font-semibold block mb-1">Selatan</label><input id="f_b_selatan" class="w-full border rounded px-2 py-1.5 bg-white" /></div>
+            <div><label class="font-semibold block mb-1">Timur</label><input id="f_b_timur" class="w-full border rounded px-2 py-1.5 bg-white" /></div>
+            <div><label class="font-semibold block mb-1">Barat</label><input id="f_b_barat" class="w-full border rounded px-2 py-1.5 bg-white" /></div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-2 bg-slate-50 p-3 rounded-lg">
+            <div><label class="font-semibold block mb-1">Nama Saksi 1 (Untuk DI 201 & SPPF)</label><input id="f_saksi1" class="w-full border rounded px-2 py-1.5 bg-white" placeholder="Nama & Jabatan / Tetangga" /></div>
+            <div><label class="font-semibold block mb-1">Nama Saksi 2 (Untuk DI 201 & SPPF)</label><input id="f_saksi2" class="w-full border rounded px-2 py-1.5 bg-white" placeholder="Nama & Jabatan / Tetangga" /></div>
+          </div>
+        </div>
+
+        <div data-form-step="4" class="form-section bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3 text-xs">
+          <h3 class="text-sm font-bold text-[#0F2942] border-b pb-2">4. Checklist Berkas, Pernyataan & Tanda Tangan Digital</h3>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            <label class="flex items-center gap-2 p-2 rounded-lg border bg-slate-50"><input id="c_ktp" type="checkbox" /> KTP Pemohon</label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border bg-slate-50"><input id="c_kk" type="checkbox" /> Kartu Keluarga</label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border bg-slate-50"><input id="c_sppt" type="checkbox" /> SPPT PBB-P2</label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border bg-slate-50"><input id="c_alas" type="checkbox" /> Alas Hak</label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border bg-slate-50"><input id="c_pernyataan" type="checkbox" /> SPPF (1 meterai)</label>
+            <label class="flex items-center gap-2 p-2 rounded-lg border bg-slate-50"><input id="c_patok" type="checkbox" /> Foto 3 Patok Batas</label>
+          </div>
+          <div class="space-y-1.5 pt-2 border-t">
+            <label class="flex items-center gap-2"><input id="p_no_sengketa" type="checkbox" checked /> Tanah <strong>tidak dalam sengketa</strong> (jika tidak dicentang → Auto K2).</label>
+            <label class="flex items-center gap-2"><input id="p_bukan_aset" type="checkbox" checked /> Bukan aset Pemerintah/Pemda/BUMN/BUMD atau Kawasan Hutan (jika tidak → Auto K3.2).</label>
+            <label class="flex items-center gap-2"><input id="p_sedia_bphtb" type="checkbox" checked /> Bersedia membuat surat pernyataan BPHTB/PPh terhutang bila berlaku (Pasal 30).</label>
+          </div>
+          <div class="pt-2 border-t space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="font-bold text-[#0F2942]">Tanda Tangan Digital Pemohon / Penunjuk Batas</label>
+              <button type="button" id="btnClearSig" class="text-[11px] text-red-600 font-semibold hover:underline">Hapus TTD</button>
+            </div>
+            <canvas id="sigCanvas" width="420" height="110" class="border border-slate-300 rounded-lg bg-slate-50 w-full max-w-md cursor-crosshair"></canvas>
+          </div>
+          <div class="flex flex-wrap justify-between gap-2 pt-3 border-t">
+            <div id="wizardNavBtns" class="hidden flex gap-2">
+              <button type="button" id="btnPrevStep" class="px-3 py-2 rounded-lg border font-semibold">← Kembali</button>
+              <button type="button" id="btnNextStep" class="px-4 py-2 rounded-lg navy-bg text-white font-semibold">Lanjut →</button>
+            </div>
+            <div class="flex gap-2 ml-auto">
+              <button type="button" id="btnSaveOnly" class="px-4 py-2 rounded-lg bg-slate-800 text-white font-semibold">Simpan Puldadis</button>
+              <button type="button" id="btnSaveAndMap" class="px-4 py-2 rounded-lg bg-[#C59B27] text-[#0F2942] font-extrabold">Simpan & Petakan →</button>
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ======================= 3. REKAP & 7 DAFTAR PULDASIK ======================= -->
+    <section id="tab-rekap" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap gap-1.5" id="daftar7Summary"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t">
+          <div class="flex flex-wrap gap-2 flex-1">
+            <input id="searchRekap" placeholder="Cari nama, kode, NIB, NOP, klaster..." class="border rounded-lg px-3 py-1.5 text-xs w-full sm:w-64" />
+            <select id="filterRekap" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+              <option value="ALL">D1: Semua Bidang</option>
+              <option value="D2">D2: KW 1–3 & K2/K3/NIB Tanpa Klaster</option>
+              <option value="KW456">D3: Pemetaan KW 4–6 (K4)</option>
+              <option value="D4">D4: Belum Bersertipikat — Sudah TTD (Hijau)</option>
+              <option value="D5">D5: Belum Bersertipikat — Belum TTD (Putih)</option>
+              <option value="K42">D6: Residu K4.2 Tidak Dapat Dipetakan</option>
+              <option value="OVERLAP">D7: Bidang Tumpang Tindih (Overlap)</option>
+              <option value="UNMAPPED">Belum Dipetakan</option>
+              <option value="NOP_BELUM">NIB–NOP Belum Padan</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="btnExpGeoJson" class="px-3 py-1.5 rounded-lg bg-[#C59B27] text-[#0F2942] text-xs font-bold">GeoJSON</button>
+            <button id="btnExpCsv" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-semibold">CSV Nominatif</button>
+            <button id="btnExpJson" class="px-3 py-1.5 rounded-lg navy-bg text-white text-xs font-semibold">JSON</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 border-y text-[10px] uppercase text-slate-600">
+              <tr>
+                <th class="p-2.5">Kode / Pemohon / NOP</th>
+                <th class="p-2.5">Puldadis & Tahap</th>
+                <th class="p-2.5">KW & Auto-Klaster</th>
+                <th class="p-2.5">Warna Batas</th>
+                <th class="p-2.5">Luas (Tertulis / Ukur)</th>
+                <th class="p-2.5 text-right">Aksi Cepat</th>
+              </tr>
+            </thead>
+            <tbody id="rekapTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= 4. DASHBOARD 13 TAHAP & DESA LENGKAP ======================= -->
+    <section id="tab-dashboard" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3" id="kpiGrid"></div>
+
+      <!-- 13-Tahap Workflow Tracker (Permen 6/2018 Pasal 4 ayat 4) -->
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-[#0F2942]">Pelacak 13 Tahapan PTSL (Pasal 4 ayat (4) Permen ATR/BPN 6/2018)</h2>
+            <p class="text-[11px] text-slate-500">Klik tahapan untuk menandai progres pelaksanaan lokasi PTSL desa/kelurahan.</p>
+          </div>
+        </div>
+        <div id="workflow13Grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2"></div>
+      </div>
+
+      <!-- Perencanaan Penlok 2026 & 10 Materi Penyuluhan -->
+      <div class="grid lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-2.5 text-xs">
+          <h3 class="text-sm font-bold text-[#0F2942]">Checklist Perencanaan & Penlok TA 2026 (ND SPPR 38/2025)</h3>
+          <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border"><input id="chkPrioritas2026" type="checkbox" class="accent-emerald-600" /> Prioritas 2026: Desa/Kelurahan belum pernah Penlok 2017–2025</label>
+          <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border"><input id="chkOverlaySpasial" type="checkbox" class="accent-emerald-600" /> Analisis Spasial Overlay (Peta Pendaftaran, Hutan, PBB, LP2B, PIPPIB) & MPK Siap</label>
+          <div>
+            <label class="font-semibold block mb-1">Lokasi Cadangan Penlok</label>
+            <input id="inpLokasiCadangan" class="w-full border rounded-lg px-2.5 py-1.5" placeholder="Nama Desa/Kelurahan Cadangan" />
+          </div>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-2 text-xs">
+          <div class="flex justify-between items-center">
+            <h3 class="text-sm font-bold text-[#0F2942]">10 Materi Wajib Penyuluhan PTSL</h3>
+            <span id="penyuluhanCountBadge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">10/10 Materi</span>
+          </div>
+          <div id="penyuluhanList" class="grid sm:grid-cols-2 gap-1.5"></div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <h2 class="text-sm font-bold text-[#0F2942]">Kepatuhan KAK 2026 & Juknis 2025</h2>
+            <span id="spmkBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full"></span>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs font-semibold"><span>Tapak Bangunan GeoAI / Manual (Target ≥60%)</span><span id="footprintLabel"></span></div>
+            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden"><div id="footprintBar" class="h-3 rounded-full"></div></div>
+            <div class="flex flex-wrap gap-4 text-[11px] text-slate-600 pt-1">
+              <label class="flex items-center gap-2">Deteksi bangunan: <input id="footprintSlider" type="range" min="0" max="120" class="accent-[#0F2942]" /></label>
+              <label class="flex items-center gap-2">Hari Mitra KKP (SPMK): <input id="spmkDayInput" type="number" min="1" max="30" class="w-14 border rounded px-1.5 py-0.5" /></label>
+            </div>
+          </div>
+          <div class="relative h-48 pt-2"><canvas id="kwChart"></canvas></div>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-col">
+          <h2 class="text-sm font-bold text-[#0F2942] mb-2">4 Warna Batas KKP</h2>
+          <div class="relative h-56 flex-1"><canvas id="colorChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= 5. KARTIR (3-7 HARI) & DI 201B (14 HARI) ======================= -->
+    <section id="tab-pengumuman" class="tab-panel hidden space-y-4">
+      <div class="grid lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex justify-between items-center border-b pb-2">
+            <div><h2 class="text-sm font-bold text-[#0F2942]">Gambar Kartir / PBT Klarifikasi</h2><p class="text-[11px] text-slate-500">Durasi wajib <strong>3–7 hari kalender</strong> (Juknis 2025 & KAK 2026)</p></div>
+            <span class="text-[10px] font-bold px-2 py-1 rounded bg-amber-100 text-amber-800">A0 • Digital</span>
+          </div>
+          <div id="kartirList" class="space-y-2.5"></div>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex justify-between items-center border-b pb-2">
+            <div><h2 class="text-sm font-bold text-[#0F2942]">Pengumuman DI 201B & DI 309</h2><p class="text-[11px] text-slate-500">Durasi wajib <strong>14 hari kalender</strong> (Pasal 24 Permen 6/2018 & PP 18/2021)</p></div>
+            <span id="objBadge" class="text-[10px] font-bold px-2 py-1 rounded bg-red-50 text-red-700 border border-red-200"></span>
+          </div>
+          <div id="di201bList" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= 6. SKB 3M & REGULASI ======================= -->
+    <section id="tab-regulasi" class="tab-panel hidden space-y-4">
+      <div class="grid lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <h2 class="text-sm font-bold text-[#0F2942]">Kalkulator Biaya Persiapan SKB 3 Menteri 2017</h2>
+          <select id="skbSelect" class="w-full border rounded-lg px-3 py-2 text-xs bg-white"></select>
+          <div id="skbResult" class="p-4 rounded-xl bg-slate-50 border space-y-2 text-xs"></div>
+        </div>
+        <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <h2 class="text-sm font-bold text-[#0F2942]">Pencarian Regulasi PTSL (Dari ptsl-config-schema.json)</h2>
+          <div class="flex gap-2">
+            <input id="regQuery" placeholder="Kata kunci: BPHTB, NOP, kartir, 5%, K3, 14 hari..." class="flex-1 border rounded-lg px-3 py-2 text-xs" />
+            <button id="btnAskReg" class="navy-bg text-white px-4 py-2 rounded-lg text-xs font-semibold">Cari</button>
+          </div>
+          <div id="regAnswer" class="p-3 rounded-xl bg-slate-50 border text-xs leading-relaxed text-slate-700 max-h-72 overflow-y-auto"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= 7. GENERATOR 22 DOKUMEN RESMI & INTERNAL ======================= -->
+    <section id="tab-dokumen" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div>
+          <h2 class="text-sm font-bold text-[#0F2942] flex items-center gap-2"><i data-lucide="file-output" class="w-4 h-4 gold-text"></i> Generator 22 Dokumen Resmi & Internal PTSL (Audited)</h2>
+          <p class="text-[11px] text-slate-500">Auto-isi penuh termasuk DI 201 (v/x & 3 petugas), DI 107 (PNG Canvas untuk Word), Daftar Nominatif BPHTB, dan 7 Daftar Puldasik.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnDocPrintPdf" class="px-3.5 py-2 rounded-lg navy-bg text-white text-xs font-bold flex items-center gap-1.5 hover:opacity-90"><i data-lucide="printer" class="w-4 h-4 gold-text"></i> Cetak / PDF</button>
+          <button id="btnDocExportWord" class="px-3.5 py-2 rounded-lg bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-blue-800"><i data-lucide="file-text" class="w-4 h-4"></i> Word (.doc)</button>
+          <button id="btnDocExportBundle" class="px-3.5 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-800"><i data-lucide="files" class="w-4 h-4"></i> Bundel 1 Bidang (.doc)</button>
+        </div>
+      </div>
+
+      <div id="docWorkspaceGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div id="docSidebar" class="lg:col-span-4 space-y-3 no-print">
+          <div class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-3 text-xs">
+            <div>
+              <label class="block text-[11px] font-bold text-[#0F2942] mb-1">1. Pilih Formulir PTSL (22 Template)</label>
+              <select id="docTemplateSelect" class="w-full border border-slate-300 rounded-lg px-2.5 py-2 font-semibold bg-slate-50">
+                <optgroup label="A. Perencanaan & Penlok 2026">
+                  <option value="LAMPIRAN1_RISIKO">Lampiran 1 — Analisis Mitigasi Risiko & Kelayakan Penlok 2026</option>
+                </optgroup>
+                <optgroup label="B. Puldadis & Yuridis (Per Bidang)">
+                  <option value="DI201">DI 201 — Risalah Penelitian Data Yuridis (v/x, 2 Saksi, 3 Petugas, Ps. 26)</option>
+                  <option value="SPPF">SPPF (Lamp. VI) — Surat Pernyataan Penguasaan Fisik (SKB 3M)</option>
+                  <option value="DI201A">DI 201A / BAPTB — BA Pemasangan Tanda Batas & Tetangga</option>
+                  <option value="IIPPBT">Formulir IIPPBT — Penggunaan & Pemanfaatan Bidang Tanah</option>
+                  <option value="SP_BPHTB_KURANG">Surat Pernyataan Kesediaan Membayar Kekurangan Bayar BPHTB (SEB #10b)</option>
+                </optgroup>
+                <optgroup label="C. Puldasik & Pengukuran (Juknis & KAK 2026)">
+                  <option value="DI107">DI 107 — Gambar Ukur (GU) + Sketsa SVG/PNG & Koordinat TM-3°</option>
+                  <option value="SLA_PETA_FOTO">BA Verifikasi SLA & Approval Peta Foto + DTM (KAK 2026)</option>
+                  <option value="BA_SUPLESI">BA Pengukuran Suplesi & Pengikatan Titik Tetap (TDT / CORS)</option>
+                  <option value="PBT_KLARIFIKASI">PBT Klarifikasi / Gambar Ukur Kartiran (3–7 Hari Kalender)</option>
+                  <option value="BA_PENATAAN">BA Penataan & Perbaikan Data Fisik (Tanpa Toleransi 5%)</option>
+                  <option value="BA_BATAS_L7">BA Persetujuan Penunjuk Batas Pasca Kartir (Lampiran 7)</option>
+                </optgroup>
+                <optgroup label="D. Pengumuman, Pengesahan & Sengketa">
+                  <option value="DI201B">DI 201B — Pengumuman Data Fisik & Yuridis (+14 Hari Kalender)</option>
+                  <option value="DI201C">DI 201C (Lamp. VII) — Daftar Kolektif Data Yuridis & Fisik</option>
+                  <option value="DI202">DI 202 — BA Pengesahan + Catatan Keberatan & Gugatan (Ps. 24 ay. 6–7)</option>
+                  <option value="DI309">DI 309 — Daftar Keberatan / Sanggahan Pengumuman</option>
+                  <option value="DI200">DI 200 — Risalah Penyelesaian Sengketa Batas</option>
+                </optgroup>
+                <optgroup label="E. Perpajakan, QC 7 Daftar & Serah Terima">
+                  <option value="NOMINATIF_BPHTB">Daftar Nominatif Peserta PTSL & Pemadanan NIB–NOP ke Bapenda (SEB #25)</option>
+                  <option value="BA_QC_REKAP">BA Kendali Mutu (QC) & 7 Daftar Bidang Tanah Terpisah</option>
+                  <option value="LAMPIRAN5">Lampiran 5 KAK 2026 — Daftar Overlap & Residu KW 4–6 / K4.2</option>
+                  <option value="BA_SERAH_FISIK">BA Serah Terima Produk & Pendokumentasian PTSL (Ps. 36–37)</option>
+                  <option value="SK_MASDASIK">Daftar & Surat Tugas Tim MASDASIK (Min. 10 Orang)</option>
+                </optgroup>
+              </select>
+            </div>
+
+            <div id="docParcelSelectWrap">
+              <label class="block text-[11px] font-bold text-[#0F2942] mb-1">2. Pilih Bidang / Pemohon Sumber Data</label>
+              <select id="docParcelSelect" class="w-full border border-slate-300 rounded-lg px-2.5 py-2"></select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Ukuran Kertas</label><select id="docPaperSize" class="w-full border rounded-lg px-2 py-1.5"><option value="F4">F4 (215×330mm)</option><option value="A4">A4 (210×297mm)</option></select></div>
+              <div><label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal Dokumen</label><input id="docDate" type="date" class="w-full border rounded-lg px-2 py-1.5" /></div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900" id="docRegNote"></div>
+          </div>
+
+          <div id="docConfigCard" class="bg-white rounded-xl p-4 shadow-sm border border-slate-200 space-y-2.5 text-xs">
+            <h3 class="text-xs font-bold text-[#0F2942] flex items-center gap-1.5"><i data-lucide="building-2" class="w-3.5 h-3.5 gold-text"></i> Kop Surat & Panitia Ajudikasi</h3>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Kantor Pertanahan</label><input id="cfgKantah" class="w-full border rounded-lg px-2.5 py-1.5" /></div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Alamat Kantah</label><input id="cfgAlamat" class="w-full border rounded-lg px-2.5 py-1.5" /></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-[10px] font-semibold text-slate-500">Nomor SK Penlok</label><input id="cfgSkPenlok" class="w-full border rounded-lg px-2 py-1.5" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Tahun Anggaran</label><input id="cfgTahun" class="w-full border rounded-lg px-2 py-1.5" /></div>
+            </div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Ketua Panitia Ajudikasi</label><input id="cfgKetua" class="w-full border rounded-lg px-2.5 py-1.5" /></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-[10px] font-semibold text-slate-500">Waka Bidang Fisik</label><input id="cfgWakaFisik" class="w-full border rounded-lg px-2 py-1.5" /></div>
+              <div><label class="block text-[10px] font-semibold text-slate-500">Waka Bidang Yuridis</label><input id="cfgWakaYuridis" class="w-full border rounded-lg px-2 py-1.5" /></div>
+            </div>
+            <div><label class="block text-[10px] font-semibold text-slate-500">Lurah / Kepala Desa</label><input id="cfgLurah" class="w-full border rounded-lg px-2.5 py-1.5" /></div>
+            <button id="btnSaveDocCfg" class="w-full py-2 rounded-lg border border-[#0F2942] text-[#0F2942] font-bold hover:bg-slate-50">Simpan Kop & Pejabat</button>
+          </div>
+        </div>
+
+        <div id="docPreviewWrap" class="lg:col-span-8 bg-slate-200/70 rounded-xl p-3 sm:p-5 border border-slate-300 overflow-x-auto">
+          <div id="docPaper" class="doc-paper mx-auto bg-white shadow-lg border border-slate-300 p-6 sm:p-10 max-w-[820px] min-h-[960px] text-[12px]"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- OBJECTION MODAL (DI 309) -->
+  <div id="objModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3 text-xs">
+      <h3 class="text-sm font-bold text-[#0F2942]">Ajukan Keberatan DI 309</h3>
+      <input id="objName" placeholder="Nama Penggugat / Penyangga" class="w-full border rounded-lg px-3 py-2" />
+      <textarea id="objText" rows="3" placeholder="Uraian keberatan batas atau kepemilikan..." class="w-full border rounded-lg px-3 py-2"></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="cancelObjModal" class="px-3 py-1.5 rounded-lg border">Batal</button>
+        <button id="saveObjModal" class="px-4 py-1.5 rounded-lg bg-red-600 text-white font-semibold">Catat DI 309</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUPABASE CLOUD SYNC MODAL -->
+  <div id="cloudModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-3 text-xs">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="text-sm font-bold text-[#0F2942]">Sinkronisasi Cloud Supabase (PostGIS)</h3>
+        <button id="closeCloudModal" class="text-slate-500 hover:text-slate-800 font-bold">✕</button>
+      </div>
+      <p class="text-[11px] text-slate-600">Jalankan <code>supabase/migrations/001_ptsl_puldasik_terpadu.sql</code> terlebih dahulu di SQL Editor Supabase, lalu masukkan kredensial proyek Anda (atau atur via file <code>.env</code>).</p>
+      <div><label class="font-semibold block mb-1">Supabase Project URL</label><input id="sbUrlInput" placeholder="https://xxxx.supabase.co" class="w-full border rounded-lg px-3 py-2 font-mono" /></div>
+      <div><label class="font-semibold block mb-1">Supabase Anon / Service Key</label><input id="sbKeyInput" type="password" placeholder="eyJhbGci..." class="w-full border rounded-lg px-3 py-2 font-mono" /></div>
+      <div id="cloudSyncStatus" class="text-xs"></div>
+      <button id="btnRunCloudSync" class="w-full navy-bg text-white font-bold py-2 rounded-lg hover:opacity-90">Simpan & Sinkronkan Berkas Puldadis</button>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-4 right-4 hidden navy-bg text-white px-4 py-2.5 rounded-xl shadow-lg border-l-4 gold-border text-xs font-medium z-50 max-w-sm no-print"></div>
+
+  <script type="module" src="./src/js/app.js"></script>
+</body>
+</html>

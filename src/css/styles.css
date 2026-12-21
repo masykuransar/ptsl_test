@@ -1,0 +1,59 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: #F4F7FA;
+}
+.navy-bg { background-color: #0F2942; }
+.gold-border { border-color: #C59B27; }
+.gold-text { color: #C59B27; }
+
+.nav-btn.active {
+  background: #FFFFFF;
+  color: #0F2942;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.nav-btn:not(.active) { color: #E2E8F0; }
+.nav-btn:not(.active):hover { background: rgba(255, 255, 255, 0.12); }
+
+#digitizeMap {
+  height: 500px;
+  width: 100%;
+  border-radius: 0.75rem;
+  z-index: 1;
+}
+.drawing-cursor { cursor: crosshair !important; }
+.hide-scroll::-webkit-scrollbar { display: none; }
+.hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+#sigCanvas { touch-action: none; }
+
+.doc-paper {
+  font-family: 'Times New Roman', Times, serif;
+  color: #000;
+  background: #fff;
+  line-height: 1.45;
+}
+.doc-paper table { border-collapse: collapse; width: 100%; }
+.doc-paper th, .doc-paper td {
+  border: 1px solid #000;
+  padding: 4px 6px;
+  vertical-align: top;
+}
+.doc-paper .no-border td, .doc-paper .no-border th {
+  border: none !important;
+  padding: 2px 4px;
+}
+
+.role-hidden { display: none !important; }
+
+@media print {
+  header, .no-print, #toast, #objModal, #cloudModal { display: none !important; }
+  body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+  main { display: block !important; max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+  .tab-panel:not(#tab-dokumen) { display: none !important; }
+  #tab-dokumen { display: block !important; }
+  #docWorkspaceGrid { display: block !important; }
+  #docSidebar { display: none !important; }
+  #docPreviewWrap { border: none !important; box-shadow: none !important; padding: 0 !important; background: #fff !important; }
+  #docPaper { box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+}
